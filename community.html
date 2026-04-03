@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>社区 &amp; 公益</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --green:       #4caf50;
+      --green-dark:  #2e7d32;
+      --green-bg:    #f1f8e9;
+      --green-light: #e8f5e9;
+      --orange:      #fb8c00;
+      --orange-bg:   #fff3e0;
+      --orange-dark: #e65100;
+      --border:      #eaeaea;
+      --text:        #1a1a1a;
+      --text-sub:    #666;
+      --white:       #ffffff;
+      --shadow-sm:   0 1px 4px rgba(0,0,0,.06);
+      --shadow-md:   0 4px 16px rgba(0,0,0,.08);
+      --radius:      14px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #f5f7f5;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 14px;
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border: 1px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .back-btn:hover { background: #dcedc8; }
+    .back-btn svg { width: 14px; height: 14px; fill: var(--green-dark); }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ── Page wrapper ── */
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* ── Why Section ── */
+    .why {
+      background: #f0f7ee;
+      border-radius: var(--radius);
+      padding: 44px 0 0;
+      margin-bottom: 28px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .why-heading {
+      text-align: center;
+      padding: 0 24px;
+      margin-bottom: 32px;
+    }
+    .why-heading .sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7aad72;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .why-heading h2 {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--green-dark);
+      line-height: 1.2;
+      letter-spacing: .3px;
+    }
+    .why-heading h2 em {
+      font-style: normal;
+      color: #52a855;
+    }
+
+    /* three-column layout — features float over the image */
+    .why-body {
+      display: grid;
+      grid-template-columns: 1fr 220px 1fr;
+      align-items: center;
+      gap: 0;
+      padding: 0 20px 0;
+    }
+
+    /* center illustration */
+    .why-visual {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .why-illustration {
+      width: 220px;
+      height: 240px;
+      display: block;
+      filter: drop-shadow(0 12px 28px rgba(40,100,40,.18));
+    }
+
+    /* feature columns */
+    .why-col {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      padding-bottom: 24px;
+    }
+    .why-col.right { text-align: right; align-items: flex-end; padding-right: 4px; }
+    .why-col.left  { text-align: left;  align-items: flex-start; padding-left: 4px; }
+
+    .why-item { max-width: 170px; }
+
+    /* line-art icon */
+    .why-item-icon {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 9px;
+    }
+    .why-item-icon svg {
+      width: 34px;
+      height: 34px;
+      stroke: var(--green-dark);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .why-col.right .why-item-icon { margin-left: auto; }
+
+    .why-item h4 {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--green-dark);
+      line-height: 1.45;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 4px;
+    }
+    .why-item p {
+      font-size: 11.5px;
+      color: #5a8055;
+      line-height: 1.65;
+    }
+
+    /* mobile stack */
+    @media (max-width: 580px) {
+      .why-body {
+        grid-template-columns: 1fr;
+        padding: 0 20px;
+      }
+      .why-col.right { text-align: left; align-items: flex-start; }
+      .why-col.right .why-item-icon { margin-left: 0; }
+      .why-visual { order: -1; justify-content: center; padding: 8px 0 16px; }
+      .why-illustration { width: 160px; height: 174px; }
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
+
+    /* ── Card list ── */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      transition: box-shadow 0.2s, transform 0.18s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    /* icon */
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-icon svg { width: 26px; height: 26px; fill: #fff; }
+
+    /* body */
+    .card-body { flex: 1; min-width: 0; }
+
+    .card-body h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+      line-height: 1.4;
+    }
+
+    .card-body p {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.75;
+      margin-bottom: 10px;
+    }
+
+    /* tags */
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* arrow */
+    .card-arrow {
+      align-self: center;
+      flex-shrink: 0;
+      opacity: .3;
+      margin-left: 4px;
+    }
+    .card-arrow svg { width: 18px; height: 18px; fill: var(--text); }
+
+    /* ── Color themes ── */
+    .c1 .card-icon { background: var(--green); }
+    .c1 .tag-primary { background: var(--green-bg); color: var(--green-dark); border: 1px solid #c8e6c9; }
+
+    .c3 .card-icon { background: var(--orange); }
+    .c3 .tag-primary { background: var(--orange-bg); color: var(--orange-dark); border: 1px solid #ffe0b2; }
+    .c3 .tag-secondary { background: #e0f2f1; color: #00695c; border: 1px solid #b2dfdb; }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      main { padding: 20px 14px 60px; }
+      .hero { padding: 28px 20px 24px; }
+      .card { padding: 16px 16px; gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="back-btn">
+      <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      返回
+    </a>
+    <h1>社区 &amp; 公益</h1>
+  </header>
+
+  <main>
+
+    <!-- Why Section -->
+    <div class="why">
+      <div class="why-heading">
+        <p class="sub">为什么选择我们</p>
+        <h2>减少浪费<br><em>从每一餐开始</em></h2>
+      </div>
+
+      <div class="why-body">
+
+        <!-- Left features -->
+        <div class="why-col left">
+          <div class="why-item">
+            <div class="why-item-icon">
+              <!-- price tag / discount -->
+              <svg viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17 4 L30 4 L30 17 L17 30 L4 17 Z" stroke-linejoin="round"/>
+                <circle cx="25" cy="9" r="2.5" fill="var(--green-dark)" stroke="none"/>
+                <line x1="12" y1="20" x2="22" y2="14" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h4>低至半价<br>享用好食品</h4>
+            <p>余量食品半价起，让美食触手可及，物有所值。</p>
+          </div>
+          <div class="why-item">
+            <div class="why-item-icon">
+              <!-- recycle / leaf -->
+              <svg viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17 6 C17 6 8 12 8 20 C8 26 12 30 17 30 C22 30 26 26 26 20 C26 12 17 6 17 6Z" stroke-linejoin="round"/>
+                <path d="M17 30 L17 16" stroke-linecap="round"/>
+                <path d="M17 22 C14 19 10 18 10 18" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h4>变废为宝<br>守护绿色地球</h4>
+            <p>过期食品回收转化有机肥，让善意循环。</p>
+          </div>
+        </div>
+
+        <!-- Center illustration -->
+        <div class="why-visual">
+          <svg class="why-illustration" viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg">
+            <!-- Shopping bag body -->
+            <path d="M44 88 L28 230 Q28 236 34 236 L186 236 Q192 236 192 230 L176 88 Z"
+                  fill="#2e7d32" stroke="none"/>
+            <!-- Bag highlight -->
+            <path d="M54 88 L40 220 L60 220 L72 88 Z" fill="#388e3c" opacity="0.5"/>
+            <!-- Bag handle left -->
+            <path d="M80 88 C80 56 96 44 110 44 C124 44 140 56 140 88"
+                  fill="none" stroke="#1b5e20" stroke-width="10" stroke-linecap="round"/>
+            <!-- Bag crease lines -->
+            <line x1="110" y1="100" x2="110" y2="228" stroke="#1b5e20" stroke-width="1.5" opacity="0.4"/>
+            <!-- Logo circle on bag -->
+            <circle cx="110" cy="172" r="32" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>
+            <path d="M110 148 C110 148 96 158 96 170 C96 178 102 184 110 184 C118 184 124 178 124 170 C124 158 110 148 110 148Z"
+                  fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Broccoli -->
+            <circle cx="82" cy="74" r="14" fill="#388e3c"/>
+            <circle cx="96" cy="66" r="12" fill="#43a047"/>
+            <circle cx="110" cy="62" r="13" fill="#2e7d32"/>
+            <circle cx="124" cy="66" r="12" fill="#388e3c"/>
+            <circle cx="136" cy="74" r="11" fill="#43a047"/>
+            <rect x="105" y="76" width="10" height="14" rx="3" fill="#33691e"/>
+            <!-- Tomato -->
+            <circle cx="158" cy="78" r="20" fill="#e53935"/>
+            <path d="M150 62 C152 54 158 50 162 56" fill="none" stroke="#388e3c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M158 58 C158 50 163 46 163 46" fill="none" stroke="#388e3c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M152 78 Q158 84 164 78" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Carrot -->
+            <path d="M60 48 L72 92 L52 92 Z" fill="#ef6c00"/>
+            <path d="M60 48 L70 88 L62 88 Z" fill="#fb8c00"/>
+            <path d="M54 46 C58 36 62 32 60 28" fill="none" stroke="#43a047" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M60 44 C64 34 66 30 66 26" fill="none" stroke="#43a047" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M66 48 C72 40 72 36 72 32" fill="none" stroke="#43a047" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Milk carton -->
+            <rect x="148" y="44" width="34" height="44" rx="3" fill="#e3f2fd"/>
+            <polygon points="148,44 165,30 182,44" fill="#bbdefb"/>
+            <rect x="153" y="52" width="24" height="16" rx="2" fill="#1565c0" opacity="0.15"/>
+            <line x1="156" y1="57" x2="174" y2="57" stroke="#1565c0" stroke-width="1.5" opacity="0.4"/>
+            <line x1="156" y1="62" x2="170" y2="62" stroke="#1565c0" stroke-width="1.5" opacity="0.4"/>
+          </svg>
+        </div>
+
+        <!-- Right features -->
+        <div class="why-col right">
+          <div class="why-item">
+            <div class="why-item-icon">
+              <!-- map pin -->
+              <svg viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17 4 C12 4 8 8 8 13 C8 20 17 30 17 30 C17 30 26 20 26 13 C26 8 22 4 17 4Z" stroke-linejoin="round"/>
+                <circle cx="17" cy="13" r="4"/>
+              </svg>
+            </div>
+            <h4>发现附近<br>余量食品</h4>
+            <p>地图实时展示周边商家，一键定位，就近取餐。</p>
+          </div>
+          <div class="why-item">
+            <div class="why-item-icon">
+              <!-- storefront -->
+              <svg viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+                <rect x="5" y="16" width="24" height="14" rx="1.5"/>
+                <path d="M3 16 L7 6 L27 6 L31 16 Z" stroke-linejoin="round"/>
+                <line x1="3" y1="16" x2="31" y2="16" stroke-linecap="round"/>
+                <rect x="13" y="20" width="8" height="10" rx="1"/>
+                <path d="M9 10 C9 13 12 14 14 12"/>
+                <path d="M17 10 C17 13 17 14 17 12"/>
+                <path d="M25 10 C25 13 22 14 20 12"/>
+              </svg>
+            </div>
+            <h4>探索本地<br>特色餐厅烘焙</h4>
+            <p>支持咖啡馆、面包店、餐厅等多类商家，品味多样。</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 功能列表 -->
+    <p class="section-label">功能模块</p>
+
+    <div class="cards">
+
+      <!-- 过期食品回收 -->
+      <div class="card c1" onclick="location.href='recycle.html'">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
+        </div>
+        <div class="card-body">
+          <h3>过期食品回收</h3>
+          <p>提交过期食品转化为有机肥料，共建绿色社区。</p>
+          <div class="tags">
+            <span class="tag tag-primary">申请回收</span>
+          </div>
+        </div>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+        </div>
+      </div>
+
+      <!-- 余量食品 & 附近地图 -->
+      <div class="card c3" onclick="location.href='food-platform.html'">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.46L23 5.05h-5V1h-1.97v4.05h-4.97l.3 2.34c1.71.47 3.31 1.32 4.27 2.26 1.44 1.42 2.43 2.89 2.43 5.29v8.05zM1 21.99V21h15.03v.99c0 .55-.45 1-1.01 1H2.01c-.56 0-1.01-.45-1.01-1zm15.03-7c0-3.5-2.25-5.19-3.67-6.05-1.42-.86-3.36-1.24-5.42-.63C4.05 9.36 1 11.79 1 16.99H16.03z"/></svg>
+        </div>
+        <div class="card-body">
+          <h3>余量食品 · 附近地图</h3>
+          <p>商家发布临期余量食品，低价预约领取；列表与地图双向联动，一键定位周边商家。</p>
+          <div class="tags">
+            <span class="tag tag-primary">入驻 / 预约</span>
+            <span class="tag tag-secondary">📍 地图联动</span>
+          </div>
+        </div>
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+</body>
+</html>

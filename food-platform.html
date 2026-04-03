@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>余量食品 · 附近地图</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --green:#4caf50;--dkgreen:#388e3c;--orange:#fb8c00;
+  --red:#e53935;--border:#e8e8e8;
+  --grad:linear-gradient(135deg,#4caf50,#81c784);
+}
+html,body{height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#333;background:#f9fdf4;}
+
+/* ── Header ── */
+header{
+  height:52px;display:flex;align-items:center;gap:12px;
+  padding:0 16px;background:#fff;
+  box-shadow:0 1px 6px rgba(0,0,0,.07);
+  position:relative;z-index:200;flex-shrink:0;
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 14px;background:var(--green);color:#fff;
+  border:none;border-radius:20px;font-size:13px;
+  cursor:pointer;text-decoration:none;transition:opacity .15s;white-space:nowrap;
+}
+.back-btn:hover{opacity:.85;}
+.header-title{font-size:17px;font-weight:700;color:var(--dkgreen);white-space:nowrap;}
+
+/* 视图切换按钮（移动端） */
+.view-toggle{
+  margin-left:auto;display:flex;border:1.5px solid #c8e6c9;border-radius:20px;overflow:hidden;
+}
+.vt-btn{
+  padding:5px 14px;font-size:13px;font-weight:600;border:none;cursor:pointer;
+  background:#fff;color:#666;transition:all .15s;
+}
+.vt-btn.active{background:var(--green);color:#fff;}
+
+/* 商家入驻按钮 */
+.btn-merchant{
+  padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600;
+  border:1.5px solid #c8e6c9;background:#f1f8e9;color:var(--dkgreen);
+  cursor:pointer;white-space:nowrap;transition:opacity .15s;text-decoration:none;display:inline-flex;align-items:center;
+}
+.btn-merchant:hover{opacity:.8;}
+
+/* ── 筛选栏 ── */
+.filter-bar{
+  height:46px;display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:#fff;border-bottom:1px solid #e8f5e9;
+  overflow-x:auto;flex-shrink:0;position:relative;z-index:150;
+}
+.filter-bar::-webkit-scrollbar{display:none;}
+.f-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 13px;border-radius:20px;font-size:13px;font-weight:500;
+  border:1.5px solid #ddd;background:#fff;color:#555;
+  cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0;
+}
+.f-chip.active,.f-chip:hover{background:var(--green);color:#fff;border-color:transparent;}
+.sort-select{
+  margin-left:auto;flex-shrink:0;
+  padding:5px 12px;border-radius:16px;border:1.5px solid #c8e6c9;
+  font-size:13px;background:#fff;cursor:pointer;outline:none;color:#333;
+}
+/* 距离范围（地图侧筛选） */
+.dist-select-wrap{
+  display:flex;align-items:center;gap:6px;flex-shrink:0;
+}
+.dist-select-wrap label{font-size:12px;color:#888;white-space:nowrap;}
+.dist-select-wrap select{
+  padding:4px 10px;border-radius:16px;
+  border:1.5px solid #c8e6c9;font-size:13px;
+  background:#fff;cursor:pointer;outline:none;color:#333;
+}
+
+/* ── 主体布局 ── */
+.app-body{
+  display:flex;flex:1;overflow:hidden;
+  height:calc(100vh - 52px - 46px);
+}
+
+/* ── 左侧：食品列表 ── */
+.panel-list{
+  width:420px;flex-shrink:0;
+  display:flex;flex-direction:column;
+  overflow:hidden;border-right:1px solid var(--border);
+  background:#f9fdf4;
+}
+.panel-list-inner{
+  overflow-y:auto;padding:12px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.panel-list-inner::-webkit-scrollbar{width:4px;}
+.panel-list-inner::-webkit-scrollbar-thumb{background:#c8e6c9;border-radius:2px;}
+
+/* ── 右侧：地图 ── */
+.panel-map{
+  flex:1;position:relative;overflow:hidden;
+}
+#map{width:100%;height:100%;}
+
+/* ── Hero 小条 ── */
+.hero-strip{
+  background:var(--green);color:#fff;padding:10px 16px;
+  display:flex;align-items:center;gap:20px;flex-shrink:0;
+}
+.stat-item{display:flex;align-items:center;gap:6px;font-size:13px;}
+.stat-num{font-size:18px;font-weight:800;}
+.stat-label{opacity:.85;font-size:11px;}
+
+/* ── 食品卡片（紧凑横版） ── */
+.food-card{
+  background:#fff;border-radius:14px;overflow:hidden;
+  box-shadow:0 1px 8px rgba(0,0,0,.06);
+  display:flex;cursor:pointer;
+  transition:box-shadow .2s,transform .2s;
+  border:2px solid transparent;
+}
+.food-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-1px);}
+.food-card.highlighted{border-color:var(--green);box-shadow:0 0 0 3px rgba(76,175,80,.2);}
+
+.food-emoji-wrap{
+  width:90px;min-width:90px;background:#f5f5f5;
+  display:flex;align-items:center;justify-content:center;
+  font-size:42px;position:relative;
+}
+.badge-free{
+  position:absolute;top:6px;left:6px;
+  background:#e53935;color:#fff;padding:1px 6px;
+  border-radius:8px;font-size:10px;font-weight:700;
+}
+.badge-discount{
+  position:absolute;top:6px;left:6px;
+  background:#fb8c00;color:#fff;padding:1px 6px;
+  border-radius:8px;font-size:10px;font-weight:700;
+}
+.expire-tag{
+  position:absolute;bottom:6px;left:0;right:0;text-align:center;
+  background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:2px 0;
+}
+
+.food-info{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}
+.food-name{font-size:14px;font-weight:700;color:#111;}
+.food-shop{font-size:12px;color:#888;display:flex;align-items:center;gap:3px;}
+.food-shop svg{width:11px;height:11px;fill:#aaa;}
+.price-row{display:flex;align-items:center;gap:6px;}
+.price-new{font-size:15px;font-weight:800;color:var(--red);}
+.price-old{font-size:12px;color:#bbb;text-decoration:line-through;}
+.price-free{font-size:15px;font-weight:800;color:var(--green);}
+.food-meta{display:flex;gap:6px;flex-wrap:wrap;}
+.meta-tag{font-size:10px;padding:2px 6px;border-radius:6px;background:#f5f5f5;color:#666;}
+.meta-tag.urgent{background:#fff3e0;color:#e65100;}
+.qty-row{display:flex;align-items:center;gap:6px;}
+.qty-left{font-size:11px;color:#aaa;}
+.qty-bar-wrap{flex:1;height:3px;background:#eee;border-radius:2px;}
+.qty-bar{height:3px;border-radius:2px;background:var(--green);}
+.rating{display:flex;align-items:center;gap:3px;font-size:11px;color:#888;}
+.stars{color:#ffc107;font-size:12px;}
+.loc-btn{
+  align-self:flex-end;padding:5px 10px;border:none;border-radius:8px;
+  background:#e8f5e9;color:var(--dkgreen);font-size:12px;font-weight:600;
+  cursor:pointer;transition:background .15s;white-space:nowrap;
+}
+.loc-btn:hover{background:#c8e6c9;}
+.reserve-btn{
+  padding:6px 10px;border:none;border-radius:8px;
+  background:var(--green);color:#fff;font-size:12px;font-weight:600;
+  cursor:pointer;transition:opacity .15s;white-space:nowrap;
+}
+.reserve-btn:hover{opacity:.85;}
+.reserve-btn:disabled{background:#ddd;color:#aaa;cursor:not-allowed;}
+.card-actions{display:flex;gap:6px;margin-top:2px;}
+
+/* ── 空状态 ── */
+.empty{text-align:center;padding:40px 0;color:#bbb;}
+.empty .e-icon{font-size:48px;margin-bottom:10px;}
+.empty p{font-size:14px;}
+
+/* ── 地图：FAB定位 ── */
+.fab{
+  position:absolute;right:14px;bottom:20px;z-index:999;
+  width:44px;height:44px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s;
+}
+.fab:hover{transform:scale(1.08);}
+#locateBtn svg{width:22px;height:22px;fill:var(--green);}
+
+/* ── 地图状态栏 ── */
+#mapStatus{
+  position:absolute;bottom:0;left:0;right:0;z-index:500;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(4px);
+  border-top:1px solid #e8f5e9;padding:7px 14px;
+  font-size:12px;color:#888;display:flex;align-items:center;gap:6px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:blink 1.2s ease-in-out infinite;flex-shrink:0;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── 商铺抽屉（地图上滑出） ── */
+#drawer{
+  position:absolute;bottom:0;left:0;right:0;z-index:2000;
+  background:#fff;border-radius:20px 20px 0 0;
+  box-shadow:0 -4px 24px rgba(0,0,0,.14);
+  transform:translateY(100%);
+  transition:transform .35s cubic-bezier(.4,0,.2,1);
+  max-height:65vh;display:flex;flex-direction:column;
+}
+#drawer.open{transform:translateY(0);}
+.drawer-handle{width:40px;height:4px;border-radius:2px;background:#ddd;margin:12px auto 0;}
+.drawer-close{
+  position:absolute;top:12px;right:16px;
+  background:#f5f5f5;border:none;border-radius:50%;
+  width:30px;height:30px;font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:#666;
+}
+.drawer-body{overflow-y:auto;padding:14px 18px 20px;}
+.shop-header{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;}
+.shop-logo{
+  width:56px;height:56px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;
+}
+.shop-meta{flex:1;}
+.shop-name{font-size:18px;font-weight:700;color:#111;margin-bottom:4px;}
+.shop-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px;}
+.tag-pill{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;}
+.shop-rating{display:flex;align-items:center;gap:5px;font-size:13px;color:#555;}
+.info-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.info-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;}
+.info-icon{font-size:15px;flex-shrink:0;width:22px;text-align:center;margin-top:1px;}
+.info-label{color:#999;font-size:11px;margin-right:3px;}
+.info-val{color:#333;}
+.open-badge{display:inline-block;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:600;margin-left:5px;}
+.open-badge.open{background:#e8f5e9;color:#2e7d32;}
+.open-badge.closed{background:#fce4ec;color:#c62828;}
+.nav-btns{display:flex;gap:8px;}
+.nav-btn{
+  flex:1;padding:11px;border:none;border-radius:12px;
+  font-size:13px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  transition:opacity .15s;
+}
+.nav-btn:hover{opacity:.85;}
+.nav-btn.primary{background:var(--green);color:#fff;}
+.nav-btn.secondary{background:#f1f8e9;color:var(--dkgreen);border:1.5px solid #c8e6c9;}
+
+/* 抽屉内余量食品小列表 */
+.drawer-foods-title{font-size:13px;font-weight:700;color:var(--dkgreen);margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.drawer-food-item{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:#f9fdf4;border-radius:10px;margin-bottom:6px;cursor:pointer;
+  border:1.5px solid transparent;transition:border-color .15s;
+}
+.drawer-food-item:hover{border-color:var(--green);}
+.df-emoji{font-size:24px;flex-shrink:0;}
+.df-info{flex:1;}
+.df-name{font-size:13px;font-weight:600;color:#111;}
+.df-price{font-size:12px;color:var(--red);font-weight:700;margin-top:1px;}
+.df-price.free{color:var(--green);}
+.df-reserve{padding:5px 10px;border:none;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.df-reserve:disabled{background:#ddd;color:#aaa;cursor:not-allowed;}
+
+/* 遮罩 */
+#overlay{
+  position:absolute;inset:0;z-index:1999;
+  background:rgba(0,0,0,.28);
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+#overlay.show{opacity:1;pointer-events:all;}
+
+/* ── Modal ── */
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:5000;
+  background:rgba(0,0,0,.45);align-items:center;justify-content:center;
+}
+.modal-bg.show{display:flex;}
+.modal{
+  background:#fff;border-radius:20px;width:90%;max-width:420px;
+  box-shadow:0 8px 32px rgba(0,0,0,.18);overflow:hidden;
+}
+.modal-header{
+  background:var(--green);color:#fff;padding:15px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-header h3{font-size:16px;font-weight:700;}
+.modal-close{background:rgba(255,255,255,.25);border:none;border-radius:50%;width:28px;height:28px;font-size:15px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;}
+.modal-body{padding:18px 20px;}
+.form-group{margin-bottom:12px;}
+.form-label{display:block;font-size:13px;color:#666;margin-bottom:5px;font-weight:500;}
+.form-input{
+  width:100%;padding:9px 13px;border:1.5px solid #e0e0e0;border-radius:10px;
+  font-size:14px;outline:none;transition:border-color .15s;font-family:inherit;
+}
+.form-input:focus{border-color:var(--green);}
+.qty-input-row{display:flex;align-items:center;gap:10px;}
+.qty-btn{
+  width:34px;height:34px;border:1.5px solid #ddd;border-radius:8px;
+  background:#f5f5f5;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.qty-btn:hover{background:#e8f5e9;border-color:var(--green);}
+.modal-food-info{
+  background:#f9fdf4;border-radius:12px;padding:11px 13px;margin-bottom:14px;
+  display:flex;gap:12px;align-items:center;
+}
+.modal-food-emoji{font-size:32px;}
+.modal-food-detail .fn{font-size:15px;font-weight:700;}
+.modal-food-detail .fs{font-size:12px;color:#888;margin-top:2px;}
+.modal-footer{padding:0 20px 18px;display:flex;gap:10px;}
+.btn-cancel{flex:1;padding:11px;border:1.5px solid #ddd;border-radius:12px;background:#fff;font-size:14px;font-weight:600;cursor:pointer;color:#666;}
+.btn-confirm{flex:2;padding:11px;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
+.success-modal{text-align:center;padding:28px 22px;}
+.success-icon{font-size:52px;margin-bottom:10px;}
+.success-title{font-size:19px;font-weight:800;color:var(--green);margin-bottom:7px;}
+.success-desc{font-size:13px;color:#666;line-height:1.7;margin-bottom:18px;}
+.qr-box{background:#f9f9f9;border-radius:14px;padding:16px;margin-bottom:18px;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.qr-code{width:90px;height:90px;background:#fff;border:2px solid #eee;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#999;}
+.reservation-code{font-size:22px;font-weight:800;letter-spacing:4px;color:#111;}
+.code-hint{font-size:12px;color:#aaa;}
+
+/* ── 响应式：小屏单列+地图可切换 ── */
+@media(max-width:768px){
+  .panel-list{width:100%;border-right:none;display:none;}
+  .panel-list.show{display:flex;}
+  .panel-map{display:none;}
+  .panel-map.show{display:block;}
+  .view-toggle{display:flex;}
+}
+@media(min-width:769px){
+  .view-toggle{display:none;}
+  .panel-list{display:flex!important;}
+  .panel-map{display:block!important;}
+}
+
+/* Leaflet popup */
+.leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:0;}
+.leaflet-popup-content{margin:0;}
+.mini-popup{padding:9px 13px;min-width:130px;cursor:pointer;}
+.mini-popup .mp-name{font-size:14px;font-weight:700;color:#111;}
+.mini-popup .mp-sub{font-size:11px;color:var(--green);margin-top:2px;}
+.mini-popup .mp-foods{font-size:11px;color:#fb8c00;margin-top:1px;}
+
+/* ── 我的订单按钮 ── */
+.btn-my-orders{
+  position:relative;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600;
+  border:1.5px solid #c8e6c9;background:#f1f8e9;color:var(--dkgreen);
+  cursor:pointer;white-space:nowrap;transition:opacity .15s;display:inline-flex;align-items:center;gap:5px;
+}
+.btn-my-orders:hover{opacity:.8;}
+.orders-badge{
+  position:absolute;top:-5px;right:-5px;
+  background:var(--red);color:#fff;font-size:10px;font-weight:700;
+  min-width:17px;height:17px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;padding:0 3px;
+  border:2px solid #fff;
+}
+
+/* ── 我的订单 Modal 扩展样式 ── */
+.modal-big{max-width:500px;max-height:85vh;display:flex;flex-direction:column;}
+.modal-big .modal-body{overflow-y:auto;padding:14px 18px;flex:1;}
+.order-item{
+  background:#f9fdf4;border-radius:14px;padding:14px 15px;margin-bottom:10px;
+  border:1.5px solid #e8f5e9;
+}
+.order-item.done{background:#f8f8f8;border-color:#e0e0e0;}
+.order-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.order-emoji{font-size:30px;flex-shrink:0;}
+.order-meta{flex:1;}
+.order-name{font-size:14px;font-weight:700;color:#111;margin-bottom:2px;}
+.order-shop{font-size:12px;color:#888;}
+.order-status-tag{
+  padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.order-status-tag.pending{background:#fff8e1;color:#f57f17;}
+.order-status-tag.done{background:#e8f5e9;color:#2e7d32;}
+.order-info-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;
+  font-size:12px;margin-bottom:10px;
+}
+.order-info-row{display:flex;gap:5px;}
+.order-info-label{color:#aaa;flex-shrink:0;}
+.order-info-val{color:#333;font-weight:600;}
+.order-code-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:#fff;border:1.5px dashed #c8e6c9;border-radius:10px;
+  padding:8px 12px;margin-bottom:10px;
+}
+.order-code-row.done-code{border-color:#bdbdbd;}
+.order-code-label{font-size:11px;color:#aaa;}
+.order-code-val{font-size:18px;font-weight:800;letter-spacing:3px;color:#111;}
+.order-code-val.done-code{color:#9e9e9e;text-decoration:line-through;}
+.verified-stamp{
+  font-size:11px;color:#2e7d32;font-weight:700;
+  display:flex;align-items:center;gap:3px;
+}
+.btn-review{
+  width:100%;padding:9px;border:none;border-radius:10px;
+  background:var(--green);color:#fff;font-size:13px;font-weight:700;
+  cursor:pointer;transition:opacity .15s;
+}
+.btn-review:hover{opacity:.85;}
+.btn-review.reviewed{background:#f5f5f5;color:#9e9e9e;cursor:default;}
+.order-empty{text-align:center;padding:36px 0;color:#ccc;}
+.order-empty .oe-icon{font-size:44px;margin-bottom:10px;}
+.order-empty p{font-size:14px;}
+
+/* ── 评价弹窗 ── */
+.review-star-row{display:flex;justify-content:center;gap:8px;margin:14px 0;}
+.review-star{font-size:34px;cursor:pointer;transition:transform .15s;filter:grayscale(1);}
+.review-star.active{filter:none;transform:scale(1.15);}
+.review-textarea{
+  width:100%;min-height:90px;padding:10px 13px;
+  border:1.5px solid #e0e0e0;border-radius:10px;
+  font-size:13px;outline:none;resize:vertical;font-family:inherit;
+}
+.review-textarea:focus{border-color:var(--green);}
+.review-tags{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;}
+.review-tag-btn{
+  padding:5px 12px;border-radius:18px;font-size:12px;font-weight:500;
+  border:1.5px solid #ddd;background:#fff;color:#555;cursor:pointer;transition:all .15s;
+}
+.review-tag-btn.selected{background:var(--green);color:#fff;border-color:transparent;}
+.review-product-info{
+  display:flex;align-items:center;gap:10px;
+  background:#f9fdf4;border-radius:12px;padding:10px 13px;margin-bottom:14px;
+}
+
+/* 评价成功 */
+.review-success-body{text-align:center;padding:28px 20px;}
+.review-success-body .rs-icon{font-size:56px;margin-bottom:10px;animation:vsPopIn .4s cubic-bezier(.34,1.56,.64,1) both;}
+.review-success-body .rs-title{font-size:18px;font-weight:800;color:var(--dkgreen);margin-bottom:6px;}
+.review-success-body .rs-sub{font-size:13px;color:#888;}
+
+@keyframes vsPopIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <a href="community.html" class="back-btn">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    返回
+  </a>
+  <span class="header-title">🌱 余量食品 · 附近地图</span>
+  <div class="view-toggle">
+    <button class="vt-btn active" id="btnShowList" onclick="switchView('list')">📋 列表</button>
+    <button class="vt-btn" id="btnShowMap" onclick="switchView('map')">🗺️ 地图</button>
+  </div>
+  <button class="btn-my-orders" id="btnMyOrders" onclick="openMyOrders()" style="margin-left:auto">
+    📋 我的订单
+    <span class="orders-badge" id="ordersBadge" style="display:none">0</span>
+  </button>
+  <a href="merchant.html" class="btn-merchant" style="margin-left:8px">商家入驻</a>
+</header>
+
+<!-- ── 筛选栏 ── -->
+<div class="filter-bar" id="filterBar">
+  <button class="f-chip active" data-cat="all">🍽️ 全部</button>
+  <button class="f-chip" data-cat="餐厅">🥢 餐厅</button>
+  <button class="f-chip" data-cat="烘焙">🥐 烘焙</button>
+  <button class="f-chip" data-cat="咖啡">☕ 咖啡</button>
+  <button class="f-chip" data-cat="超市">🛒 超市</button>
+  <button class="f-chip" data-cat="甜品">🍰 甜品</button>
+  <button class="f-chip" data-cat="免费">🎁 免费</button>
+  <div class="dist-select-wrap">
+    <label>📍</label>
+    <select id="distSelect">
+      <option value="0.5">500m</option>
+      <option value="1" selected>1 km</option>
+      <option value="2">2 km</option>
+      <option value="5">5 km</option>
+      <option value="99">全部</option>
+    </select>
+  </div>
+  <select class="sort-select" id="sortSelect">
+    <option value="time">按剩余时间</option>
+    <option value="dist">按距离</option>
+    <option value="price">按价格</option>
+    <option value="rating">按评分</option>
+  </select>
+</div>
+
+<!-- ── 主体 ── -->
+<div class="app-body">
+
+  <!-- 左：列表 -->
+  <div class="panel-list show" id="panelList">
+    <!-- Hero 数据条 -->
+    <div class="hero-strip">
+      <div class="stat-item"><span class="stat-num" id="statShops">28</span><span class="stat-label"> 入驻商家</span></div>
+      <div class="stat-item"><span class="stat-num" id="statSaved">1,342</span><span class="stat-label"> 已节省(份)</span></div>
+      <div class="stat-item"><span class="stat-num" id="statCO2">268</span><span class="stat-label"> 减碳(kg)</span></div>
+    </div>
+    <div class="panel-list-inner" id="foodGrid"></div>
+    <div class="empty" id="emptyState" style="display:none">
+      <div class="e-icon">🔍</div>
+      <p>暂无符合条件的余量食品</p>
+    </div>
+  </div>
+
+  <!-- 右：地图 -->
+  <div class="panel-map" id="panelMap">
+    <div id="map"></div>
+    <button class="fab" id="locateBtn" title="回到我的位置">
+      <svg viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+    </button>
+    <div id="mapStatus"><div class="dot"></div><span id="statusText">正在定位…</span></div>
+    <div id="overlay"></div>
+    <div id="drawer">
+      <div class="drawer-handle"></div>
+      <button class="drawer-close" id="drawerClose">✕</button>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── 我的订单 Modal ── -->
+<div class="modal-bg" id="myOrdersModal">
+  <div class="modal modal-big">
+    <div class="modal-header">
+      <h3>📋 我的预约订单</h3>
+      <button class="modal-close" onclick="closeModal('myOrdersModal')">✕</button>
+    </div>
+    <div class="modal-body" id="myOrdersBody"></div>
+  </div>
+</div>
+
+<!-- ── 评价 Modal ── -->
+<div class="modal-bg" id="reviewModal">
+  <div class="modal">
+    <!-- 输入态 -->
+    <div id="reviewInputView">
+      <div class="modal-header">
+        <h3>⭐ 评价</h3>
+        <button class="modal-close" onclick="closeModal('reviewModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="review-product-info" id="reviewProductInfo"></div>
+        <div style="font-size:13px;color:#555;text-align:center;font-weight:600;margin-bottom:4px">综合评分</div>
+        <div class="review-star-row" id="reviewStarRow">
+          <span class="review-star" data-v="1">⭐</span>
+          <span class="review-star" data-v="2">⭐</span>
+          <span class="review-star" data-v="3">⭐</span>
+          <span class="review-star" data-v="4">⭐</span>
+          <span class="review-star" data-v="5">⭐</span>
+        </div>
+        <div style="font-size:11px;color:#bbb;text-align:center;margin-bottom:12px" id="reviewStarHint">点击星星评分</div>
+        <div style="font-size:13px;color:#555;font-weight:600;margin-bottom:6px">快速标签（可多选）</div>
+        <div class="review-tags" id="reviewTagsRow">
+          <button class="review-tag-btn" data-tag="食物新鲜">食物新鲜</button>
+          <button class="review-tag-btn" data-tag="性价比高">性价比高</button>
+          <button class="review-tag-btn" data-tag="份量十足">份量十足</button>
+          <button class="review-tag-btn" data-tag="服务热情">服务热情</button>
+          <button class="review-tag-btn" data-tag="包装精美">包装精美</button>
+          <button class="review-tag-btn" data-tag="准时取货">准时取货</button>
+          <button class="review-tag-btn" data-tag="物超所值">物超所值</button>
+          <button class="review-tag-btn" data-tag="下次还来">下次还来</button>
+        </div>
+        <div style="font-size:13px;color:#555;font-weight:600;margin-bottom:6px">详细评价（选填）</div>
+        <textarea class="review-textarea" id="reviewText" placeholder="分享您的用餐体验…"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('reviewModal')">取消</button>
+        <button class="btn-confirm" onclick="submitReview()">提交评价</button>
+      </div>
+    </div>
+    <!-- 成功态 -->
+    <div id="reviewSuccessView" style="display:none">
+      <div class="modal-header">
+        <h3>⭐ 评价</h3>
+        <button class="modal-close" onclick="closeModal('reviewModal');openMyOrders()">✕</button>
+      </div>
+      <div class="review-success-body">
+        <div class="rs-icon">🎉</div>
+        <div class="rs-title">评价成功！</div>
+        <div class="rs-sub">感谢您的反馈，您的评价将帮助更多人</div>
+        <button class="btn-confirm" style="width:100%;margin-top:20px;padding:11px;border-radius:12px;font-size:14px"
+          onclick="closeModal('reviewModal');openMyOrders()">查看我的订单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 预约 Modal ── -->
+<div class="modal-bg" id="reserveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>预约领取</h3>
+      <button class="modal-close" onclick="closeModal('reserveModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-food-info" id="modalFoodInfo"></div>
+      <div class="form-group">
+        <label class="form-label">您的姓名</label>
+        <input class="form-input" id="rName" placeholder="请输入姓名"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">手机号</label>
+        <input class="form-input" id="rPhone" placeholder="请输入手机号" type="tel"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">预约数量</label>
+        <div class="qty-input-row">
+          <button class="qty-btn" onclick="changeQty(-1)">−</button>
+          <input class="form-input" id="rQty" value="1" style="text-align:center;width:70px" readonly/>
+          <button class="qty-btn" onclick="changeQty(1)">＋</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">取货时间段</label>
+        <input class="form-input" id="rTime" placeholder="如：今天 18:00 – 19:00"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('reserveModal')">取消</button>
+      <button class="btn-confirm" onclick="confirmReserve()">确认预约</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 成功 Modal ── -->
+<div class="modal-bg" id="successModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>预约成功</h3>
+      <button class="modal-close" onclick="closeModal('successModal')">✕</button>
+    </div>
+    <div class="success-modal">
+      <div class="success-icon">🎉</div>
+      <div class="success-title">预约成功！</div>
+      <div class="success-desc">请在取货时间内携带预约码到店核销，<br>逾期未取将自动释放名额。</div>
+      <!-- 预约信息 -->
+      <div style="background:#f9fdf4;border:1.5px solid #c8e6c9;border-radius:12px;padding:12px 14px;margin-bottom:14px;text-align:left">
+        <div style="font-size:12px;font-weight:700;color:#388e3c;margin-bottom:8px">📋 预约信息</div>
+        <div style="display:flex;flex-direction:column;gap:5px;font-size:13px">
+          <div style="display:flex;gap:8px"><span style="color:#999;min-width:52px">预约人</span><span style="font-weight:600;color:#111" id="successReserveName">—</span></div>
+          <div style="display:flex;gap:8px"><span style="color:#999;min-width:52px">手机号</span><span style="font-weight:600;color:#111" id="successReservePhone">—</span></div>
+          <div style="display:flex;gap:8px"><span style="color:#999;min-width:52px">商品</span><span style="font-weight:600;color:#111" id="successReserveItem">—</span><span style="color:#e53935;font-weight:700" id="successReserveQty"></span></div>
+          <div style="display:flex;gap:8px"><span style="color:#999;min-width:52px">商家</span><span style="font-weight:600;color:#111" id="successReserveShop">—</span></div>
+          <div style="display:flex;gap:8px"><span style="color:#999;min-width:52px">取货时间</span><span style="font-weight:600;color:#111" id="successReserveTime">—</span></div>
+        </div>
+      </div>
+      <div class="qr-box">
+        <div class="qr-code">[ 二维码 ]</div>
+        <div class="reservation-code" id="resCode">RF-0000</div>
+        <div class="code-hint">到店出示此预约码核销</div>
+      </div>
+      <button class="btn-confirm" style="width:100%;padding:12px;border-radius:12px;font-size:14px" onclick="closeModal('successModal')">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 数据：余量食品，每条带 shopId 关联商铺
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let FOODS = [
+  { id:1, emoji:'🥐', name:'法式可颂面包(3个)', shopId:1, shop:'巴黎烘焙坊', cat:'烘焙',
+    dist:0.3, origPrice:18, pubPrice:5, isFree:false,
+    qty:8, reserved:5, expire:'今天 21:00', pickup:'18:00–21:00',
+    rating:4.8, reviews:56, tags:['新鲜出炉','限今天'] },
+  { id:2, emoji:'🍱', name:'海鲜套餐便当', shopId:2, shop:'渔港餐厅', cat:'餐厅',
+    dist:0.6, origPrice:68, pubPrice:20, isFree:false,
+    qty:5, reserved:3, expire:'今天 20:30', pickup:'19:00–20:30',
+    rating:4.6, reviews:34, tags:['今日特供','荤素搭配'] },
+  { id:3, emoji:'🎂', name:'8寸草莓蛋糕', shopId:3, shop:'好利来', cat:'甜品',
+    dist:1.1, origPrice:168, pubPrice:0, isFree:true,
+    qty:1, reserved:0, expire:'今天 22:00', pickup:'20:00–22:00',
+    rating:4.9, reviews:128, tags:['免费领取','数量稀少'] },
+  { id:4, emoji:'☕', name:'美式咖啡(2杯)', shopId:4, shop:'星享咖啡', cat:'咖啡',
+    dist:0.4, origPrice:36, pubPrice:9, isFree:false,
+    qty:10, reserved:7, expire:'今天 19:30', pickup:'17:00–19:30',
+    rating:4.5, reviews:89, tags:['即将截止','醒神必备'] },
+  { id:5, emoji:'🥗', name:'有机蔬菜沙拉套', shopId:5, shop:'绿野鲜生超市', cat:'超市',
+    dist:0.8, origPrice:45, pubPrice:12, isFree:false,
+    qty:15, reserved:8, expire:'明天 10:00', pickup:'08:00–10:00',
+    rating:4.3, reviews:22, tags:['明天可取','有机认证'] },
+  { id:6, emoji:'🍕', name:'玛格丽特披萨(9寸)', shopId:6, shop:'必胜客', cat:'餐厅',
+    dist:1.4, origPrice:88, pubPrice:25, isFree:false,
+    qty:3, reserved:1, expire:'今天 21:30', pickup:'20:00–21:30',
+    rating:4.7, reviews:67, tags:['经典口味'] },
+  { id:7, emoji:'🧁', name:'马卡龙礼盒(6颗)', shopId:7, shop:'法兰西甜品', cat:'甜品',
+    dist:2.1, origPrice:128, pubPrice:38, isFree:false,
+    qty:6, reserved:4, expire:'明天 12:00', pickup:'10:00–12:00',
+    rating:4.8, reviews:45, tags:['精美礼盒','临期特价'] },
+  { id:8, emoji:'🥛', name:'鲜奶布丁(4个)', shopId:8, shop:'每日鲜奶坊', cat:'甜品',
+    dist:0.5, origPrice:32, pubPrice:0, isFree:true,
+    qty:4, reserved:2, expire:'今天 20:00', pickup:'17:00–20:00',
+    rating:4.4, reviews:19, tags:['免费领取','纯牛奶制'] },
+];
+
+// ━━ 商铺数据（带经纬度偏移，以北京为中心）━━
+const DEFAULT_LAT = 39.9087, DEFAULT_LNG = 116.3975;
+const CAT_COLOR = {'餐厅':'#e53935','烘焙':'#fb8c00','咖啡':'#6d4c41','超市':'#1e88e5','甜品':'#d81b60','外卖':'#fb8c00','小吃':'#4caf50','奶茶':'#8e24aa'};
+const CAT_EMOJI_MAP = {'餐厅':'🥢','烘焙':'🥐','咖啡':'☕','超市':'🛒','甜品':'🍰','外卖':'🛵','小吃':'🧆','奶茶':'🧋'};
+
+const SHOPS = [
+  { id:1, name:'巴黎烘焙坊', cat:'烘焙', emoji:'🥐', desc:'法式手工烘焙，每日新鲜出炉，余量食品每天 18 点后发布。', price:'¥20', rating:4.8, reviews:56, hours:'08:00 – 21:00', phone:'010-6512-1001', address:'东城区南锣鼓巷18号', dlat:0.003, dlng:0.004 },
+  { id:2, name:'渔港餐厅', cat:'餐厅', emoji:'🍱', desc:'主营海鲜套餐，午晚营业，余量便当每天 19 点发布。', price:'¥60', rating:4.6, reviews:34, hours:'11:00 – 21:00', phone:'010-8832-1002', address:'西城区西四北大街52号', dlat:-0.002, dlng:0.006 },
+  { id:3, name:'好利来', cat:'甜品', emoji:'🎂', desc:'网红蛋糕甜品，精致包装，临期蛋糕免费发放。', price:'¥42', rating:4.9, reviews:128, hours:'09:00 – 21:30', phone:'010-5566-1003', address:'朝阳区三里屯太古里南区', dlat:0.007, dlng:0.002 },
+  { id:4, name:'星享咖啡', cat:'咖啡', emoji:'☕', desc:'精品咖啡，余量美式每天下午打折发布。', price:'¥18', rating:4.5, reviews:89, hours:'07:00 – 19:30', phone:'010-7700-1004', address:'海淀区中关村大街88号', dlat:-0.004, dlng:-0.005 },
+  { id:5, name:'绿野鲜生超市', cat:'超市', emoji:'🛒', desc:'有机蔬菜直供，临期有机沙拉次日上午发布。', price:'¥35', rating:4.3, reviews:22, hours:'08:00 – 22:00', phone:'010-9900-1005', address:'朝阳区建国路100号', dlat:0.005, dlng:-0.003 },
+  { id:6, name:'必胜客', cat:'餐厅', emoji:'🍕', desc:'意式披萨意面，余量披萨每晚打折发布。', price:'¥75', rating:4.7, reviews:67, hours:'10:00 – 22:00', phone:'400-888-1006', address:'海淀区中关村广场购物中心2F', dlat:-0.007, dlng:0.001 },
+  { id:7, name:'法兰西甜品', cat:'甜品', emoji:'🧁', desc:'精品马卡龙，次日到期礼盒特价发布。', price:'¥50', rating:4.8, reviews:45, hours:'10:00 – 20:00', phone:'010-3300-1007', address:'朝阳区工人体育场北路66号', dlat:0.008, dlng:-0.006 },
+  { id:8, name:'每日鲜奶坊', cat:'甜品', emoji:'🥛', desc:'纯牛奶制布丁，每日 17 点前未售完免费发放。', price:'¥15', rating:4.4, reviews:19, hours:'07:00 – 20:00', phone:'010-2200-1008', address:'东城区东直门内大街44号', dlat:-0.001, dlng:-0.008 },
+];
+
+// shopId → shop 映射
+const SHOP_MAP = {};
+SHOPS.forEach(s => SHOP_MAP[s.id] = s);
+
+// ━━ 从 localStorage 合并商家发布的商品和店铺 ━━
+(function loadMerchantData() {
+  // 合并店铺
+  try {
+    const extraShops = JSON.parse(localStorage.getItem('merchant_shops') || '[]');
+    extraShops.forEach(s => {
+      if (!SHOP_MAP[s.id]) {
+        SHOPS.push(s);
+        SHOP_MAP[s.id] = s;
+      } else {
+        // 更新已存在的店铺信息
+        Object.assign(SHOP_MAP[s.id], s);
+      }
+    });
+  } catch(e) {}
+
+  // 合并食品
+  try {
+    const extraFoods = JSON.parse(localStorage.getItem('merchant_foods') || '[]');
+    // 只显示上架状态的食品
+    const activeFoods = extraFoods.filter(f => f.status === 'active');
+    activeFoods.forEach(f => {
+      // 避免重复添加
+      if (FOODS.find(x => x.id === f.id)) return;
+
+      // 用手机号 / shopName 匹配商铺（兼容 _phone 或 phone 字段）
+      let shop = SHOPS.find(s => (s._phone && s._phone === f.shopPhone) || s.phone === f.shopPhone);
+      // 若还找不到，按 shopName 兜底匹配
+      if (!shop && f.shopName) shop = SHOPS.find(s => s.name === f.shopName);
+      // 仍找不到则动态创建一个临时商铺条目
+      if (!shop) {
+        const tempId = 'shop_' + f.shopPhone;
+        if (!SHOP_MAP[tempId]) {
+          const newShop = {
+            _phone:  f.shopPhone,
+            id:      tempId,
+            name:    f.shopName || '商家',
+            cat:     f.cat || '其他',
+            emoji:   '🏪',
+            desc:    (f.shopName || '商家') + ' · 余量食品',
+            price:   '—',
+            rating:  5.0,
+            reviews: 0,
+            hours:   '全天',
+            phone:   f.shopPhone || '—',
+            address: '—',
+            dlat:    (parseFloat(f.shopPhone ? f.shopPhone.slice(-4) : '0') % 100) / 5000 - 0.01,
+            dlng:    (parseFloat(f.shopPhone ? f.shopPhone.slice(-3) : '0') % 100) / 5000 - 0.01,
+          };
+          SHOPS.push(newShop);
+          SHOP_MAP[tempId] = newShop;
+        }
+        shop = SHOP_MAP[tempId];
+      }
+
+      FOODS.push({
+        id:        f.id,
+        emoji:     f.emoji,
+        name:      f.name,
+        shopId:    shop.id,
+        shop:      shop.name,
+        cat:       f.cat,
+        dist:      parseFloat((Math.random() * 1.5 + 0.1).toFixed(1)),
+        origPrice: f.origPrice,
+        pubPrice:  f.pubPrice,
+        isFree:    f.isFree,
+        qty:       f.qty,
+        reserved:  f.reserved || 0,
+        expire:    f.expire,
+        pickup:    f.pickup,
+        rating:    5.0,
+        reviews:   0,
+        tags:      ['新鲜发布', f.isFree ? '免费' : '公益价'],
+      });
+    });
+  } catch(e) {}
+})();
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 状态
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let currentCat = 'all';
+let currentSort = 'time';
+let currentDist = 1;
+let selectedFood = null;
+let reserveQty = 1;
+let highlightedCard = null;
+
+let centerLat = DEFAULT_LAT, centerLng = DEFAULT_LNG;
+let userMarker = null, radiusCircle = null;
+const markerMap = {}; // shopId → leaflet marker
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 我的订单（localStorage）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function loadMyOrders() {
+  return JSON.parse(localStorage.getItem('user_orders') || '[]');
+}
+function saveMyOrders(orders) {
+  localStorage.setItem('user_orders', JSON.stringify(orders));
+}
+
+// 同步 merchant 已核销订单的状态
+function syncVerifiedOrders() {
+  const orders = loadMyOrders();
+  const merchantOrders = JSON.parse(localStorage.getItem('merchant_orders') || '[]');
+  let changed = false;
+  orders.forEach(o => {
+    if (o.status === 'pending') {
+      const mo = merchantOrders.find(m => m.id === o.code);
+      if (mo && mo.status === 'done') {
+        o.status = 'done';
+        o.verifiedAt = mo.verifiedAt || new Date().toLocaleString('zh-CN');
+        changed = true;
+      }
+    }
+  });
+  if (changed) saveMyOrders(orders);
+  return orders;
+}
+
+function updateOrdersBadge() {
+  const orders = syncVerifiedOrders();
+  const pending = orders.filter(o => o.status === 'pending').length;
+  const badge = document.getElementById('ordersBadge');
+  if (pending > 0) {
+    badge.textContent = pending;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+const STAR_HINTS = ['','很差','较差','还行','不错','超棒'];
+let reviewOrderCode = null;
+let reviewStarValue = 0;
+let reviewSelectedTags = [];
+
+function openMyOrders() {
+  const orders = syncVerifiedOrders();
+  updateOrdersBadge();
+  const body = document.getElementById('myOrdersBody');
+
+  if (!orders.length) {
+    body.innerHTML = `<div class="order-empty"><div class="oe-icon">📭</div><p>暂无预约订单</p></div>`;
+    openModal('myOrdersModal');
+    return;
+  }
+
+  body.innerHTML = orders.map(o => {
+    const isDone = o.status === 'done';
+    const statusHtml = isDone
+      ? '<span class="order-status-tag done">✅ 已核销</span>'
+      : '<span class="order-status-tag pending">⏳ 待核销</span>';
+
+    const codeRowClass = isDone ? 'order-code-row done-code' : 'order-code-row';
+    const codeValClass = isDone ? 'order-code-val done-code' : 'order-code-val';
+    const rightSide = isDone
+      ? `<span class="verified-stamp">✔ 核销完成</span>`
+      : `<span style="font-size:11px;color:#aaa">出示给商家扫码</span>`;
+
+    const reviewBtn = isDone
+      ? (o.reviewed
+          ? `<button class="btn-review reviewed" disabled>已评价 ⭐${o.reviewStars}</button>`
+          : `<button class="btn-review" onclick="openReview('${o.code}')">写评价 →</button>`)
+      : '';
+
+    return `<div class="order-item ${isDone?'done':''}">
+      <div class="order-header">
+        <div class="order-emoji">${o.emoji}</div>
+        <div class="order-meta">
+          <div class="order-name">${o.name}</div>
+          <div class="order-shop">🏪 ${o.shop}</div>
+        </div>
+        ${statusHtml}
+      </div>
+      <div class="order-info-grid">
+        <div class="order-info-row"><span class="order-info-label">预约人</span><span class="order-info-val">${o.user}</span></div>
+        <div class="order-info-row"><span class="order-info-label">手机</span><span class="order-info-val">${o.phone}</span></div>
+        <div class="order-info-row"><span class="order-info-label">数量</span><span class="order-info-val">${o.qty} 份</span></div>
+        <div class="order-info-row"><span class="order-info-label">取货</span><span class="order-info-val">${o.time}</span></div>
+      </div>
+      <div class="${codeRowClass}">
+        <div><div class="order-code-label">预约码</div><div class="${codeValClass}">${o.code}</div></div>
+        ${rightSide}
+      </div>
+      ${reviewBtn}
+    </div>`;
+  }).join('');
+
+  openModal('myOrdersModal');
+}
+
+// ── 评价 ──
+function openReview(code) {
+  reviewOrderCode = code;
+  reviewStarValue = 0;
+  reviewSelectedTags = [];
+
+  const orders = loadMyOrders();
+  const order = orders.find(o => o.code === code);
+  if (!order) return;
+
+  // 填充商品信息
+  document.getElementById('reviewProductInfo').innerHTML = `
+    <span style="font-size:28px">${order.emoji}</span>
+    <div>
+      <div style="font-size:14px;font-weight:700;color:#111">${order.name}</div>
+      <div style="font-size:12px;color:#888;margin-top:2px">🏪 ${order.shop}</div>
+    </div>
+  `;
+
+  // 重置星星
+  document.querySelectorAll('.review-star').forEach(s => s.classList.remove('active'));
+  document.getElementById('reviewStarHint').textContent = '点击星星评分';
+  // 重置标签
+  document.querySelectorAll('.review-tag-btn').forEach(b => b.classList.remove('selected'));
+  // 重置文字
+  document.getElementById('reviewText').value = '';
+  // 切换为输入态
+  document.getElementById('reviewInputView').style.display = 'block';
+  document.getElementById('reviewSuccessView').style.display = 'none';
+
+  closeModal('myOrdersModal');
+  openModal('reviewModal');
+}
+
+// 星级点击
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.review-star').forEach(star => {
+    star.addEventListener('click', () => {
+      reviewStarValue = parseInt(star.dataset.v);
+      document.querySelectorAll('.review-star').forEach((s, i) => {
+        s.classList.toggle('active', i < reviewStarValue);
+      });
+      document.getElementById('reviewStarHint').textContent = STAR_HINTS[reviewStarValue];
+    });
+  });
+  document.querySelectorAll('.review-tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('selected');
+      const tag = btn.dataset.tag;
+      if (btn.classList.contains('selected')) {
+        if (!reviewSelectedTags.includes(tag)) reviewSelectedTags.push(tag);
+      } else {
+        reviewSelectedTags = reviewSelectedTags.filter(t => t !== tag);
+      }
+    });
+  });
+});
+
+function submitReview() {
+  if (!reviewStarValue) {
+    alert('请先选择星级评分');
+    return;
+  }
+  const orders = loadMyOrders();
+  const order = orders.find(o => o.code === reviewOrderCode);
+  if (!order) return;
+
+  order.reviewed = true;
+  order.reviewStars = reviewStarValue;
+  order.reviewTags = [...reviewSelectedTags];
+  order.reviewText = document.getElementById('reviewText').value.trim();
+  order.reviewAt = new Date().toLocaleString('zh-CN');
+  saveMyOrders(orders);
+
+  // 切换到成功态
+  document.getElementById('reviewInputView').style.display = 'none';
+  document.getElementById('reviewSuccessView').style.display = 'block';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 工具函数
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function minutesLeft(expireStr) {
+  const now = new Date();
+  const today = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
+  const nextDay = new Date(now); nextDay.setDate(nextDay.getDate()+1);
+  const tomorrow = `${nextDay.getFullYear()}/${nextDay.getMonth()+1}/${nextDay.getDate()}`;
+  const str = expireStr.replace('今天', today).replace('明天', tomorrow);
+  return Math.round((new Date(str) - now) / 60000);
+}
+
+function formatExpire(expireStr) {
+  const min = minutesLeft(expireStr);
+  if (min <= 0) return '⚠️ 已截止';
+  if (min <= 60) return `⏰ 仅剩 ${min} 分钟`;
+  if (min <= 120) return `⏰ 剩 ${min} 分钟`;
+  return expireStr;
+}
+
+function calcDist(lat1, lng1, lat2, lng2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2-lat1), dLng = toRad(lng2-lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function isOpen(hoursStr) {
+  if (hoursStr === '24小时营业') return true;
+  const m = hoursStr.match(/(\d+):(\d+)\s*[–\-]\s*(\d+):(\d+)/);
+  if (!m) return null;
+  const now = new Date(), cur = now.getHours()*60+now.getMinutes();
+  return cur >= parseInt(m[1])*60+parseInt(m[2]) && cur < parseInt(m[3])*60+parseInt(m[4]);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 食品列表渲染
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function getFilteredFoods() {
+  let list = [...FOODS];
+  if (currentCat === '免费') list = list.filter(f => f.isFree);
+  else if (currentCat !== 'all') list = list.filter(f => f.cat === currentCat);
+
+  // 距离筛选（基于 dist 字段）
+  if (currentDist < 99) list = list.filter(f => f.dist <= currentDist);
+
+  if (currentSort === 'time') list.sort((a,b) => minutesLeft(a.expire) - minutesLeft(b.expire));
+  else if (currentSort === 'dist') list.sort((a,b) => a.dist - b.dist);
+  else if (currentSort === 'price') list.sort((a,b) => a.pubPrice - b.pubPrice);
+  else if (currentSort === 'rating') list.sort((a,b) => b.rating - a.rating);
+  return list;
+}
+
+function renderGrid() {
+  const list = getFilteredFoods();
+  const grid = document.getElementById('foodGrid');
+  const empty = document.getElementById('emptyState');
+
+  if (!list.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  grid.innerHTML = list.map(f => {
+    const remain = f.qty - f.reserved;
+    const pct = Math.round((f.reserved / f.qty) * 100);
+    const expStr = formatExpire(f.expire);
+    const urgent = minutesLeft(f.expire) <= 120;
+    const soldOut = remain <= 0;
+
+    const badgeHtml = f.isFree
+      ? `<div class="badge-free">免费</div>`
+      : `<div class="badge-discount">${Math.round((1-f.pubPrice/f.origPrice)*100)}折</div>`;
+    const priceHtml = f.isFree
+      ? `<span class="price-free">免费领取</span>`
+      : `<span class="price-new">¥${f.pubPrice}</span><span class="price-old">¥${f.origPrice}</span>`;
+    const stars = '★'.repeat(Math.floor(f.rating)) + (f.rating%1>=.5?'½':'');
+
+    return `<div class="food-card" id="card-${f.id}" onclick="focusShopOnMap(${f.id})">
+      <div class="food-emoji-wrap">
+        ${f.emoji}
+        ${badgeHtml}
+        <div class="expire-tag">${expStr}</div>
+      </div>
+      <div class="food-info">
+        <div class="food-name">${f.name}</div>
+        <div class="food-shop">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+          ${f.shop} · ${f.dist} km
+        </div>
+        <div class="rating"><span class="stars">${stars}</span>${f.rating} (${f.reviews}评)</div>
+        <div class="price-row">${priceHtml}</div>
+        <div class="food-meta">
+          ${f.tags.map(t=>`<span class="meta-tag ${urgent?'urgent':''}">${t}</span>`).join('')}
+          <span class="meta-tag">取货 ${f.pickup}</span>
+        </div>
+        <div class="qty-row">
+          <span class="qty-left">剩余 ${remain}/${f.qty}</span>
+          <div class="qty-bar-wrap"><div class="qty-bar" style="width:${pct}%"></div></div>
+        </div>
+        <div class="card-actions">
+          <button class="loc-btn" onclick="event.stopPropagation();focusShopOnMap(${f.id})">📍 地图定位</button>
+          <button class="reserve-btn" ${soldOut?'disabled':''} onclick="event.stopPropagation();openReserve(${f.id})">${soldOut?'已抢完':'立即预约'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 地图初始化
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const map = L.map('map', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LNG], 15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+
+function makeMarkerIcon(shop, highlight = false) {
+  const color = highlight ? '#ff5722' : (CAT_COLOR[shop.cat] || '#4caf50');
+  const scale = highlight ? 1.3 : 1;
+  const w = Math.round(32*scale), h = Math.round(40*scale);
+  // 统计该商铺有多少余量食品
+  const foodCount = FOODS.filter(f => f.shopId === shop.id && (f.qty - f.reserved) > 0).length;
+  const badge = foodCount > 0 ? `<circle cx="${w-7}" cy="7" r="7" fill="#e53935"/><text x="${w-7}" y="11" text-anchor="middle" font-size="8" fill="white" font-weight="bold">${foodCount}</text>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 32 40">
+    <ellipse cx="16" cy="37" rx="6" ry="3" fill="rgba(0,0,0,0.12)"/>
+    <path d="M16 0C9.37 0 4 5.37 4 12c0 8 12 26 12 26S28 20 28 12C28 5.37 22.63 0 16 0z" fill="${color}"/>
+    <circle cx="16" cy="12" r="7" fill="white"/>
+    <text x="16" y="16" text-anchor="middle" font-size="10" font-family="serif">${CAT_EMOJI_MAP[shop.cat]||'🍴'}</text>
+    ${badge}
+  </svg>`;
+  return L.divIcon({ html: svg, className: '', iconSize:[w,h], iconAnchor:[w/2,h], popupAnchor:[0,-h+4] });
+}
+
+function renderMarkers() {
+  // 清除旧标记
+  Object.values(markerMap).forEach(m => map.removeLayer(m));
+  Object.keys(markerMap).forEach(k => delete markerMap[k]);
+
+  SHOPS.forEach(shop => {
+    const lat = centerLat + shop.dlat;
+    const lng = centerLng + shop.dlng;
+    const shopFoods = FOODS.filter(f => f.shopId === shop.id && (f.qty-f.reserved)>0);
+
+    const marker = L.marker([lat, lng], { icon: makeMarkerIcon(shop) }).addTo(map);
+    const foodLines = shopFoods.length
+      ? shopFoods.map(f => `<div style="font-size:11px;color:#fb8c00;margin-top:1px">${f.emoji} ${f.name}${f.isFree?' · 免费':` · ¥${f.pubPrice}`}</div>`).join('')
+      : `<div style="font-size:11px;color:#aaa;margin-top:2px">暂无余量食品</div>`;
+
+    marker.bindPopup(`
+      <div class="mini-popup" data-id="${shop.id}">
+        <div class="mp-name">${shop.emoji} ${shop.name}</div>
+        <div class="mp-sub">${shop.cat} · 人均${shop.price}</div>
+        ${foodLines}
+      </div>
+    `, { maxWidth: 220, closeButton: false });
+
+    marker.on('click', () => openDrawer(shop, lat, lng));
+    markerMap[shop.id] = marker;
+  });
+}
+
+function drawRadiusCircle(lat, lng) {
+  if (radiusCircle) map.removeLayer(radiusCircle);
+  if (currentDist >= 99) return;
+  radiusCircle = L.circle([lat, lng], {
+    radius: currentDist * 1000,
+    color: '#4caf50', fillColor: '#4caf50',
+    fillOpacity: 0.05, weight: 2, dashArray: '6,4'
+  }).addTo(map);
+}
+
+function setCenter(lat, lng, label) {
+  centerLat = lat; centerLng = lng;
+  const zoomMap = { 0.5:16, 1:15, 2:14, 5:13, 10:12, 99:14 };
+  map.setView([lat, lng], zoomMap[currentDist] || 15);
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.circleMarker([lat, lng], {
+    radius:10, color:'#4caf50', fillColor:'#81c784', fillOpacity:.9, weight:3
+  }).addTo(map).bindTooltip(`📍 ${label}`, { permanent:false });
+  drawRadiusCircle(lat, lng);
+  renderMarkers();
+
+  const count = SHOPS.filter(s => calcDist(lat,lng,lat+s.dlat,lng+s.dlng) <= (currentDist >= 99 ? 9999 : currentDist)).length;
+  document.getElementById('statusText').textContent = `范围内 ${count} 家商铺`;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 双向联动：食品 → 地图
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function focusShopOnMap(foodId) {
+  const food = FOODS.find(f => f.id === foodId);
+  if (!food) return;
+  const shop = SHOP_MAP[food.shopId];
+  if (!shop) return;
+
+  // 高亮卡片
+  if (highlightedCard) highlightedCard.classList.remove('highlighted');
+  const card = document.getElementById(`card-${foodId}`);
+  if (card) { card.classList.add('highlighted'); highlightedCard = card; }
+
+  // 移动端切换到地图视图
+  if (window.innerWidth <= 768) switchView('map');
+
+  const lat = centerLat + shop.dlat, lng = centerLng + shop.dlng;
+
+  // 高亮标记
+  Object.entries(markerMap).forEach(([id, m]) => {
+    m.setIcon(makeMarkerIcon(SHOP_MAP[parseInt(id)], parseInt(id) === shop.id));
+  });
+
+  map.flyTo([lat, lng], 16, { duration: 0.8 });
+  setTimeout(() => {
+    const m = markerMap[shop.id];
+    if (m) { m.openPopup(); }
+  }, 900);
+  openDrawer(shop, lat, lng);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 商铺抽屉（地图 → 食品列表）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openDrawer(shop, shopLat, shopLng) {
+  const dist = calcDist(centerLat, centerLng, shopLat, shopLng);
+  const distStr = dist < 1 ? `${Math.round(dist*1000)} m` : `${dist.toFixed(1)} km`;
+  const open = isOpen(shop.hours);
+  const badge = open === null ? '' : open
+    ? '<span class="open-badge open">营业中</span>'
+    : '<span class="open-badge closed">已打烊</span>';
+  const stars = '★'.repeat(Math.floor(shop.rating)) + (shop.rating%1>=.5?'½':'');
+  const color = CAT_COLOR[shop.cat] || '#4caf50';
+  const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${shopLat},${shopLng}&travelmode=walking`;
+  const gaodeUrl = `https://uri.amap.com/navigation?to=${shopLng},${shopLat},${encodeURIComponent(shop.name)}&mode=car&coordinate=gaode`;
+
+  // 该商铺的余量食品
+  const shopFoods = FOODS.filter(f => f.shopId === shop.id);
+  const foodListHtml = shopFoods.length === 0
+    ? '<div style="font-size:13px;color:#aaa;text-align:center;padding:10px">暂无余量食品</div>'
+    : shopFoods.map(f => {
+        const remain = f.qty - f.reserved;
+        const soldOut = remain <= 0;
+        const priceStr = f.isFree ? '<span style="color:#4caf50;font-weight:700">免费</span>'
+          : `<span style="color:#e53935;font-weight:700">¥${f.pubPrice}</span> <span style="text-decoration:line-through;color:#bbb;font-size:11px">¥${f.origPrice}</span>`;
+        return `<div class="drawer-food-item" onclick="scrollToCard(${f.id})">
+          <div class="df-emoji">${f.emoji}</div>
+          <div class="df-info">
+            <div class="df-name">${f.name}</div>
+            <div>${priceStr} <span style="font-size:11px;color:#aaa;margin-left:4px">剩余${remain}份</span></div>
+          </div>
+          <button class="df-reserve" ${soldOut?'disabled':''} onclick="event.stopPropagation();openReserve(${f.id})">${soldOut?'已抢完':'预约'}</button>
+        </div>`;
+      }).join('');
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="shop-header">
+      <div class="shop-logo" style="background:${color}22">${shop.emoji}</div>
+      <div class="shop-meta">
+        <div class="shop-name">${shop.name}</div>
+        <div class="shop-tags">
+          <span class="tag-pill" style="background:${color}">${shop.cat}</span>
+          <span class="tag-pill" style="background:#607d8b">人均 ${shop.price}</span>
+        </div>
+        <div class="shop-rating"><span class="stars">${stars}</span>${shop.rating}<span style="color:#bbb">|</span>${shop.reviews}评</div>
+      </div>
+    </div>
+    <div class="info-list">
+      <div class="info-row"><span class="info-icon">🕐</span><div><span class="info-label">营业</span><span class="info-val">${shop.hours}</span>${badge}</div></div>
+      <div class="info-row"><span class="info-icon">📍</span><div><span class="info-label">地址</span><span class="info-val">${shop.address}</span></div></div>
+      <div class="info-row"><span class="info-icon">📏</span><div><span class="info-label">距离</span><span class="info-val">${distStr}</span></div></div>
+      <div class="info-row"><span class="info-icon">📞</span><div><span class="info-label">电话</span><span class="info-val">${shop.phone}</span></div></div>
+    </div>
+    <div class="drawer-foods-title">🍱 本店余量食品 <span style="font-size:11px;color:#aaa;font-weight:400">（点击跳转列表）</span></div>
+    ${foodListHtml}
+    <div style="margin-top:14px"></div>
+    <div class="nav-btns">
+      <button class="nav-btn primary" onclick="window.open('${gaodeUrl}','_blank')">🗺️ 高德导航</button>
+      <button class="nav-btn secondary" onclick="window.open('${navUrl}','_blank')">🌐 Google 地图</button>
+    </div>
+  `;
+
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+
+  // 高亮左侧列表中该商铺的食品卡片（如果有）
+  const firstFood = shopFoods[0];
+  if (firstFood) {
+    if (highlightedCard) highlightedCard.classList.remove('highlighted');
+    const card = document.getElementById(`card-${firstFood.id}`);
+    if (card) { card.classList.add('highlighted'); highlightedCard = card; }
+  }
+}
+
+// 从抽屉跳转到列表并滚动
+function scrollToCard(foodId) {
+  closeDrawer();
+  if (window.innerWidth <= 768) switchView('list');
+  setTimeout(() => {
+    const card = document.getElementById(`card-${foodId}`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (highlightedCard) highlightedCard.classList.remove('highlighted');
+      card.classList.add('highlighted');
+      highlightedCard = card;
+    }
+  }, 300);
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+  // 恢复所有标记图标
+  Object.entries(markerMap).forEach(([id, m]) => m.setIcon(makeMarkerIcon(SHOP_MAP[parseInt(id)])));
+}
+
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+document.getElementById('overlay').addEventListener('click', closeDrawer);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 预约弹窗
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openReserve(id) {
+  selectedFood = FOODS.find(f => f.id === id);
+  if (!selectedFood || selectedFood.qty - selectedFood.reserved <= 0) return;
+  reserveQty = 1;
+  document.getElementById('rQty').value = 1;
+  document.getElementById('rName').value = '';
+  document.getElementById('rPhone').value = '';
+  document.getElementById('rTime').value = selectedFood.pickup;
+  document.getElementById('modalFoodInfo').innerHTML = `
+    <div style="font-size:34px">${selectedFood.emoji}</div>
+    <div class="modal-food-detail">
+      <div class="fn">${selectedFood.name}</div>
+      <div class="fs">${selectedFood.shop} · 距您 ${selectedFood.dist} km</div>
+      <div class="fs" style="margin-top:4px;color:#e53935">
+        ${selectedFood.isFree ? '免费领取' : `公益价 ¥${selectedFood.pubPrice}（原价 ¥${selectedFood.origPrice}）`}
+      </div>
+    </div>
+  `;
+  openModal('reserveModal');
+}
+
+function changeQty(delta) {
+  if (!selectedFood) return;
+  const max = selectedFood.qty - selectedFood.reserved;
+  reserveQty = Math.max(1, Math.min(max, reserveQty + delta));
+  document.getElementById('rQty').value = reserveQty;
+}
+
+// 真实手机号段校验（含主流运营商号段）
+function isRealPhone(phone) {
+  // 格式：1 开头 11 位
+  if (!/^1\d{10}$/.test(phone)) return false;
+  // 覆盖三大运营商及虚拟运营商常见号段
+  const validPrefixes = [
+    // 中国移动
+    /^134[0-8]/,/^135/,/^136/,/^137/,/^138/,/^139/,
+    /^147/,/^148/,/^150/,/^151/,/^152/,/^157/,/^158/,/^159/,
+    /^165/,/^172/,/^178/,/^182/,/^183/,/^184/,/^187/,/^188/,/^195/,/^197/,/^198/,
+    // 中国联通
+    /^130/,/^131/,/^132/,/^145/,/^146/,/^155/,/^156/,/^166/,
+    /^167/,/^171/,/^175/,/^176/,/^185/,/^186/,/^196/,
+    // 中国电信
+    /^133/,/^149/,/^153/,/^173/,/^174/,/^177/,/^180/,/^181/,/^189/,/^191/,/^193/,/^199/,
+    // 虚拟运营商
+    /^162/,/^165/,/^170/,/^171/,
+  ];
+  return validPrefixes.some(r => r.test(phone));
+}
+
+function confirmReserve() {
+  const name  = document.getElementById('rName').value.trim();
+  const phone = document.getElementById('rPhone').value.trim();
+  const time  = document.getElementById('rTime').value.trim();
+
+  if (!name)  { alert('请填写您的姓名'); return; }
+  if (!phone) { alert('请填写手机号'); return; }
+  if (!/^1\d{10}$/.test(phone)) {
+    alert('手机号格式不正确，请输入 11 位手机号'); return;
+  }
+  if (!isRealPhone(phone)) {
+    alert('请输入真实有效的手机号（需为国内运营商号段）'); return;
+  }
+  if (!time)  { alert('请填写取货时间段'); return; }
+
+  selectedFood.reserved = Math.min(selectedFood.qty, selectedFood.reserved + reserveQty);
+  const code = 'RF-' + Math.random().toString(36).substr(2,6).toUpperCase();
+
+  // 填充成功弹窗信息
+  document.getElementById('resCode').textContent = code;
+  document.getElementById('successReserveName').textContent  = name;
+  document.getElementById('successReservePhone').textContent = phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+  document.getElementById('successReserveItem').textContent  = `${selectedFood.emoji} ${selectedFood.name}`;
+  document.getElementById('successReserveQty').textContent   = `× ${reserveQty}`;
+  document.getElementById('successReserveTime').textContent  = time;
+  document.getElementById('successReserveShop').textContent  = selectedFood.shop;
+
+  // ── 写入用户订单（localStorage）──
+  const orders = loadMyOrders();
+  orders.unshift({
+    code,
+    emoji:  selectedFood.emoji,
+    name:   selectedFood.name,
+    shop:   selectedFood.shop,
+    user:   name,
+    phone:  phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2'),
+    qty:    reserveQty,
+    time,
+    status: 'pending',
+    reviewed: false,
+    createdAt: new Date().toLocaleString('zh-CN'),
+  });
+  saveMyOrders(orders);
+  updateOrdersBadge();
+
+  // ── 同步到 merchant_orders（供商家核销比对）──
+  const merchantOrders = JSON.parse(localStorage.getItem('merchant_orders') || '[]');
+  merchantOrders.unshift({
+    id:      code,
+    product: selectedFood.name,
+    user:    name,
+    phone:   phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2'),
+    qty:     reserveQty,
+    time,
+    status:  'pending',
+  });
+  localStorage.setItem('merchant_orders', JSON.stringify(merchantOrders));
+
+  closeModal('reserveModal');
+  openModal('successModal');
+  renderGrid();
+  renderMarkers();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('show'); });
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 筛选 / 排序 / 距离
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+document.getElementById('filterBar').addEventListener('click', e => {
+  const chip = e.target.closest('.f-chip');
+  if (!chip) return;
+  document.querySelectorAll('.f-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentCat = chip.dataset.cat;
+  renderGrid();
+});
+document.getElementById('sortSelect').addEventListener('change', e => {
+  currentSort = e.target.value; renderGrid();
+});
+document.getElementById('distSelect').addEventListener('change', e => {
+  currentDist = parseFloat(e.target.value);
+  const zoomMap = { 0.5:16, 1:15, 2:14, 5:13, 10:12, 99:13 };
+  map.setView([centerLat, centerLng], zoomMap[currentDist] || 15);
+  drawRadiusCircle(centerLat, centerLng);
+  renderGrid();
+  renderMarkers();
+});
+
+// ━━ 移动端视图切换 ━━
+function switchView(v) {
+  const pl = document.getElementById('panelList');
+  const pm = document.getElementById('panelMap');
+  const bl = document.getElementById('btnShowList');
+  const bm = document.getElementById('btnShowMap');
+  if (v === 'list') {
+    pl.classList.add('show'); pm.classList.remove('show');
+    bl.classList.add('active'); bm.classList.remove('active');
+  } else {
+    pm.classList.add('show'); pl.classList.remove('show');
+    bm.classList.add('active'); bl.classList.remove('active');
+    setTimeout(() => map.invalidateSize(), 100);
+  }
+}
+
+// ━━ 定位 ━━
+function locate() {
+  document.getElementById('statusText').textContent = '正在定位…';
+  if (!navigator.geolocation) { setCenter(DEFAULT_LAT, DEFAULT_LNG, '默认位置（北京）'); return; }
+  navigator.geolocation.getCurrentPosition(
+    pos => setCenter(pos.coords.latitude, pos.coords.longitude, '我的位置'),
+    () => {
+      setCenter(DEFAULT_LAT, DEFAULT_LNG, '默认位置（北京）');
+      document.getElementById('statusText').textContent = '定位失败，已显示默认位置（北京）';
+    },
+    { timeout: 8000 }
+  );
+}
+
+document.getElementById('locateBtn').addEventListener('click', locate);
+
+// ━━ 启动 ━━
+renderGrid();
+locate();
+updateOrdersBadge();
+</script>
+</body>
+</html>

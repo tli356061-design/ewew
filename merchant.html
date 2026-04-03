@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>商家后台 · 余量食品平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --green:#4caf50;--dkgreen:#388e3c;--orange:#fb8c00;
+  --red:#e53935;--grad:linear-gradient(135deg,#4caf50,#81c784);
+}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f9fdf4;color:#333;min-height:100vh;}
+
+/* ── 通用 ── */
+.btn{
+  padding:10px 20px;border:none;border-radius:10px;
+  font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;font-family:inherit;
+}
+.btn:hover{opacity:.85;}
+.btn-primary{background:var(--green);color:#fff;}
+.btn-danger{background:#fce4ec;color:var(--red);}
+.btn-outline{background:#f1f8e9;color:var(--dkgreen);border:1.5px solid #c8e6c9;}
+.btn-success{background:#e8f5e9;color:var(--green);}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:8px;}
+
+/* ━━ 注册 / 登录 页面 ━━ */
+#authPage{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#f1f8e9 0%,#e8f5e9 100%);padding:20px;
+}
+.auth-card{
+  background:#fff;border-radius:20px;width:100%;max-width:440px;
+  box-shadow:0 4px 20px rgba(0,0,0,.08);overflow:hidden;
+}
+.auth-header{background:var(--green);padding:28px 24px;text-align:center;color:#fff;}
+.auth-header h1{font-size:22px;font-weight:800;margin-bottom:6px;}
+.auth-header p{font-size:14px;opacity:.85;}
+.auth-tabs{display:flex;border-bottom:1px solid #eee;}
+.auth-tab{
+  flex:1;padding:14px;text-align:center;font-size:14px;font-weight:600;
+  cursor:pointer;color:#999;border-bottom:2px solid transparent;transition:all .15s;
+}
+.auth-tab.active{color:var(--green);border-bottom-color:var(--green);}
+.auth-body{padding:24px;}
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:13px;color:#666;margin-bottom:6px;font-weight:500;}
+.form-input{
+  width:100%;padding:11px 14px;border:1.5px solid #e0e0e0;border-radius:10px;
+  font-size:14px;outline:none;transition:border-color .15s;font-family:inherit;
+}
+.form-input:focus{border-color:var(--green);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.upload-box{
+  border:2px dashed #ddd;border-radius:10px;padding:20px;text-align:center;
+  cursor:pointer;color:#aaa;font-size:13px;transition:border-color .15s;
+  background:#fafafa;
+}
+.upload-box:hover{border-color:var(--green);color:var(--green);}
+.upload-box .ub-icon{font-size:28px;margin-bottom:6px;}
+.hint{font-size:12px;color:#aaa;margin-top:4px;}
+.auth-submit{width:100%;padding:13px;border:none;border-radius:12px;background:var(--grad);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:6px;}
+
+/* 审核中提示 */
+#pendingPage{
+  min-height:100vh;display:none;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#f1f8e9 0%,#e8f5e9 100%);
+}
+.pending-card{
+  background:#fff;border-radius:20px;padding:40px 32px;text-align:center;
+  max-width:380px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.1);
+}
+.pending-icon{font-size:56px;margin-bottom:16px;}
+.pending-card h2{font-size:20px;font-weight:800;color:#333;margin-bottom:8px;}
+.pending-card p{font-size:14px;color:#888;line-height:1.8;margin-bottom:20px;}
+.status-badge{
+  display:inline-block;padding:4px 14px;border-radius:20px;
+  font-size:13px;font-weight:600;margin-bottom:20px;
+}
+.status-pending{background:#fff8e1;color:#f57f17;}
+.status-approved{background:#e8f5e9;color:#2e7d32;}
+
+/* ━━ 商家平台欢迎页 ━━ */
+#merchantProfilePage{
+  display:none;min-height:100vh;background:linear-gradient(135deg,#f1f8e9 0%,#e8f5e9 100%);
+  padding:24px 16px;
+}
+.mp-inner{max-width:520px;margin:0 auto;}
+.mp-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;
+}
+.mp-topbar h1{font-size:20px;font-weight:800;color:#2e7d32;display:flex;align-items:center;gap:8px;}
+.mp-hero{
+  background:var(--grad);border-radius:20px;padding:28px 24px 22px;
+  color:#fff;text-align:center;margin-bottom:20px;
+  box-shadow:0 4px 18px rgba(76,175,80,.35);
+}
+.mp-hero .mh-avatar{
+  width:72px;height:72px;background:rgba(255,255,255,.25);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;margin:0 auto 14px;
+}
+.mp-hero .mh-name{font-size:22px;font-weight:800;margin-bottom:4px;}
+.mp-hero .mh-tag{
+  display:inline-block;background:rgba(255,255,255,.25);
+  border-radius:20px;padding:3px 14px;font-size:12px;font-weight:600;
+}
+.mp-card{
+  background:#fff;border-radius:16px;padding:20px;
+  box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:16px;
+}
+.mp-card-title{
+  font-size:13px;font-weight:700;color:#4caf50;
+  display:flex;align-items:center;gap:6px;
+  margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;
+}
+.mp-row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #fafafa;font-size:14px;}
+.mp-row:last-child{border-bottom:none;}
+.mp-row .mp-label{color:#999;min-width:72px;font-weight:500;flex-shrink:0;}
+.mp-row .mp-val{color:#111;font-weight:600;word-break:break-all;}
+.mp-actions{display:flex;flex-direction:column;gap:10px;}
+.mp-btn-primary{
+  width:100%;padding:14px;border:none;border-radius:14px;
+  background:var(--grad);color:#fff;font-size:16px;font-weight:700;
+  cursor:pointer;letter-spacing:.5px;box-shadow:0 2px 10px rgba(76,175,80,.3);
+}
+.mp-btn-logout{
+  width:100%;padding:11px;border:1.5px solid #e53935;border-radius:14px;
+  background:#fff;color:#e53935;font-size:14px;font-weight:600;cursor:pointer;
+}
+
+/* ━━ 后台主页 ━━ */
+#dashPage{display:none;}
+.dash-header{
+  background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.07);
+  position:sticky;top:0;z-index:100;
+}
+.dash-header-inner{
+  max-width:960px;margin:0 auto;padding:12px 16px;
+  display:flex;align-items:center;gap:12px;position:relative;
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 14px;background:var(--green);color:#fff;
+  border:none;border-radius:20px;font-size:13px;
+  cursor:pointer;text-decoration:none;transition:opacity .15s;
+}
+.back-btn:hover{opacity:.85;}
+.shop-badge{
+  display:flex;align-items:center;gap:8px;
+  background:#f1f8e9;border-radius:20px;padding:6px 14px;
+}
+.shop-badge .s-name{font-size:14px;font-weight:700;color:#111;}
+.shop-badge .s-status{font-size:11px;color:var(--dkgreen);background:#e8f5e9;padding:2px 7px;border-radius:8px;}
+.dash-nav{margin-left:auto;display:flex;gap:4px;}
+.nav-tab{
+  padding:7px 14px;border:none;border-radius:16px;background:transparent;
+  font-size:13px;font-weight:600;cursor:pointer;color:#888;transition:all .15s;
+}
+.nav-tab.active{background:var(--green);color:#fff;}
+
+.dash-body{max-width:960px;margin:0 auto;padding:20px 16px;}
+
+/* 统计卡 */
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{
+  background:#fff;border-radius:14px;padding:16px 18px;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+.stat-card .sc-label{font-size:12px;color:#999;margin-bottom:6px;}
+.stat-card .sc-val{font-size:26px;font-weight:800;color:#111;}
+.stat-card .sc-sub{font-size:11px;color:#aaa;margin-top:4px;}
+
+/* 面板标题 */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.section-title{font-size:16px;font-weight:700;color:#111;}
+
+/* 商品发布表单 */
+.publish-form{
+  background:#fff;border-radius:16px;padding:20px;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:20px;
+}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:520px){.form-2col{grid-template-columns:1fr;}}
+.img-preview-box{
+  border:2px dashed #ddd;border-radius:10px;min-height:100px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:#aaa;font-size:13px;text-align:center;
+  background:#fafafa;transition:border-color .15s;position:relative;overflow:hidden;
+}
+.img-preview-box:hover{border-color:var(--green);}
+.img-preview-box .preview-emoji{font-size:40px;}
+.radio-row{display:flex;gap:12px;flex-wrap:wrap;}
+.radio-label{
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  padding:6px 14px;border-radius:20px;border:1.5px solid #ddd;
+  font-size:13px;transition:all .15s;
+}
+.radio-label:has(input:checked){background:var(--green);color:#fff;border-color:transparent;}
+.radio-label input{display:none;}
+
+/* 商品列表 */
+.product-list{display:flex;flex-direction:column;gap:10px;}
+.product-item{
+  background:#fff;border-radius:14px;padding:14px 16px;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+  display:flex;align-items:center;gap:14px;
+}
+.product-emoji{font-size:36px;flex-shrink:0;}
+.product-info{flex:1;}
+.product-name{font-size:15px;font-weight:700;color:#111;margin-bottom:3px;}
+.product-meta{font-size:12px;color:#888;display:flex;flex-wrap:wrap;gap:8px;}
+.product-status{
+  display:inline-block;padding:2px 10px;border-radius:10px;
+  font-size:11px;font-weight:700;flex-shrink:0;
+}
+.ps-active{background:#e8f5e9;color:var(--green);}
+.ps-sold{background:#fce4ec;color:var(--red);}
+.ps-expired{background:#f5f5f5;color:#999;}
+.product-actions{display:flex;gap:6px;flex-shrink:0;}
+
+/* 订单列表 */
+.order-list{display:flex;flex-direction:column;gap:10px;}
+.order-item{
+  background:#fff;border-radius:14px;padding:14px 16px;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+.order-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.order-code{font-size:14px;font-weight:700;color:#111;}
+.order-status-tag{
+  padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700;
+}
+.os-pending{background:#e3f2fd;color:var(--blue);}
+.os-done{background:#e8f5e9;color:var(--green);}
+.os-expired{background:#f5f5f5;color:#999;}
+.order-info{font-size:12px;color:#888;display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+.order-actions{display:flex;gap:8px;}
+
+/* 评价列表 */
+.review-list{display:flex;flex-direction:column;gap:10px;}
+.review-item{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.04);}
+.review-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.review-user{font-size:14px;font-weight:700;}
+.r-stars{color:#ffc107;font-size:13px;}
+.review-text{font-size:13px;color:#666;line-height:1.7;}
+.review-date{font-size:11px;color:#bbb;margin-top:4px;}
+
+/* tab 内容 */
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* 核销弹窗 */
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.45);align-items:center;justify-content:center;
+}
+.modal-bg.show{display:flex;}
+.modal{
+  background:#fff;border-radius:20px;width:90%;max-width:400px;
+  box-shadow:0 8px 32px rgba(0,0,0,.18);overflow:hidden;
+}
+.modal-header{
+  background:var(--green);color:#fff;padding:16px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-header h3{font-size:17px;font-weight:700;}
+.modal-close{background:rgba(255,255,255,.25);border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;}
+.modal-body{padding:20px;}
+.verify-input{
+  width:100%;padding:14px;border:2px solid #e0e0e0;border-radius:12px;
+  font-size:20px;text-align:center;letter-spacing:4px;font-weight:700;outline:none;
+  font-family:monospace;
+}
+.verify-input:focus{border-color:var(--green);}
+.modal-footer{padding:0 20px 20px;display:flex;gap:10px;}
+/* 旋转动画 */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-icon { display:inline-block; animation: spin 1.2s linear infinite; }
+
+/* 核销成功弹窗内容 */
+.verify-success-body{
+  padding:32px 24px 28px;text-align:center;
+}
+.verify-success-body .vs-icon{
+  font-size:64px;margin-bottom:10px;
+  animation:vsPopIn .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes vsPopIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.verify-success-body .vs-title{
+  font-size:20px;font-weight:800;color:#2e7d32;margin-bottom:6px;
+}
+.verify-success-body .vs-sub{
+  font-size:13px;color:#888;margin-bottom:18px;
+}
+.verify-success-body .vs-info{
+  background:#f1f8e9;border-radius:12px;padding:14px 16px;text-align:left;
+  display:flex;flex-direction:column;gap:8px;margin-bottom:20px;
+}
+.verify-success-body .vs-row{
+  display:flex;gap:8px;font-size:13px;
+}
+.verify-success-body .vs-label{color:#888;min-width:56px;flex-shrink:0;}
+.verify-success-body .vs-val{color:#111;font-weight:600;}
+.vs-progress{
+  width:100%;height:4px;background:#e0e0e0;border-radius:4px;overflow:hidden;
+}
+.vs-progress-bar{
+  height:100%;background:var(--green);border-radius:4px;
+  animation:vsProgress 2s linear forwards;
+}
+@keyframes vsProgress{from{width:100%}to{width:0%}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.btn-cancel{flex:1;padding:12px;border:1.5px solid #ddd;border-radius:12px;background:#fff;font-size:14px;font-weight:600;cursor:pointer;color:#666;}
+.btn-confirm{flex:2;padding:12px;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<!-- ━━ 注册/登录 页 ━━ -->
+<div id="authPage">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>🏪 商家入驻 / 登录</h1>
+      <p>余量食品发布平台 · 商家端</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('register')">商家注册</div>
+      <div class="auth-tab" onclick="switchAuthTab('login')">已有账号登录</div>
+    </div>
+
+    <!-- 注册表单 -->
+    <div id="registerForm" class="auth-body">
+      <div class="form-group">
+        <label class="form-label">店铺名称 *</label>
+        <input class="form-input" id="regShopName" placeholder="如：好滋味烘焙坊"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">联系人姓名 *</label>
+          <input class="form-input" id="regContact" placeholder="姓名"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">联系手机 *</label>
+          <input class="form-input" id="regPhone" placeholder="1xx xxxx xxxx" type="tel"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">店铺地址 *</label>
+        <input class="form-input" id="regAddr" placeholder="详细地址，方便用户导航"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">营业执照（上传图片）<span style="color:#e53935">*</span></label>
+        <div class="upload-box" id="licenseUploadBox" onclick="document.getElementById('licenseFile').click()">
+          <div id="licenseBoxInner">
+            <div class="ub-icon">📄</div>
+            <div>点击上传营业执照</div>
+            <div style="font-size:11px;color:#bbb;margin-top:4px">支持 JPG / PNG，小于 5MB</div>
+          </div>
+          <input type="file" id="licenseFile" accept="image/*" style="display:none" onchange="handleLicenseUpload(this)"/>
+        </div>
+        <!-- 检测进度条 -->
+        <div id="licenseDetecting" style="display:none;margin-top:10px">
+          <div style="font-size:12px;color:#888;margin-bottom:6px;display:flex;align-items:center;gap:6px">
+            <span class="spin-icon">⏳</span> 正在识别营业执照，请稍候…
+          </div>
+          <div style="background:#eee;border-radius:4px;height:6px;overflow:hidden">
+            <div id="detectProgress" style="height:100%;width:0%;background:linear-gradient(90deg,#4caf50,#81c784);border-radius:4px;transition:width .3s"></div>
+          </div>
+        </div>
+        <!-- 检测结果 -->
+        <div id="licenseResult" style="display:none;margin-top:10px"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">设置登录密码 *</label>
+        <input class="form-input" id="regPwd" placeholder="至少6位" type="password"/>
+      </div>
+      <button class="auth-submit" id="submitRegBtn" style="opacity:.45;cursor:not-allowed;pointer-events:none" onclick="submitRegister()">提交注册申请</button>
+    </div>
+
+    <!-- 登录表单 -->
+    <div id="loginForm" class="auth-body" style="display:none">
+      <div class="form-group">
+        <label class="form-label">手机号</label>
+        <input class="form-input" id="loginPhone" placeholder="注册时的手机号" type="tel"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">密码</label>
+        <input class="form-input" id="loginPwd" placeholder="登录密码" type="password"/>
+        <div style="text-align:right;margin-top:6px">
+          <span onclick="showForgetPwd()" style="font-size:12px;color:#4caf50;cursor:pointer;font-weight:500">忘记密码？</span>
+        </div>
+      </div>
+      <button class="auth-submit" onclick="submitLogin()">登录后台</button>
+      <p style="text-align:center;font-size:12px;color:#aaa;margin-top:12px">请使用注册时的手机号和密码登录</p>
+    </div>
+
+    <!-- 忘记密码弹窗（内嵌在 auth-card 中的覆盖层） -->
+    <div id="forgetPwdPanel" style="display:none;padding:24px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px">
+        <button onclick="hideForgetPwd()" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#555"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span style="font-size:16px;font-weight:700;color:#333">找回密码</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">注册手机号</label>
+        <input class="form-input" id="forgetPhone" placeholder="请输入注册时的手机号" type="tel"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">新密码</label>
+        <input class="form-input" id="forgetNewPwd" placeholder="请设置新密码（至少6位）" type="password"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">确认新密码</label>
+        <input class="form-input" id="forgetConfirmPwd" placeholder="再次输入新密码" type="password"/>
+      </div>
+      <button class="auth-submit" onclick="resetPassword()">重置密码</button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━ 审核中页 ━━ -->
+<div id="pendingPage" style="display:none;min-height:100vh;align-items:center;justify-content:center;background:linear-gradient(135deg,#f1f8e9,#e8f5e9);">
+  <div class="pending-card">
+    <div class="pending-icon">⏳</div>
+    <h2>申请已提交，等待审核</h2>
+    <p>平台将在 1-3 个工作日内审核您的申请，审核通过后将短信通知您。</p>
+    <div class="status-badge status-pending">审核中</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-primary" onclick="approveMerchant()" style="width:100%">🔓 模拟审核通过（演示用）</button>
+      <button class="btn btn-outline" onclick="showPage('authPage')" style="width:100%">返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━ 提交成功页 ━━ -->
+<div id="submitSuccessPage" style="display:none;min-height:100vh;align-items:center;justify-content:center;background:linear-gradient(135deg,#f1f8e9,#e8f5e9);">
+  <div class="pending-card">
+    <div style="font-size:64px;margin-bottom:12px">✅</div>
+    <h2 style="color:#2e7d32">提交成功！</h2>
+    <p style="margin:12px 0 20px">您的商家注册申请已成功提交，平台将在 <strong>1-3 个工作日</strong>内完成审核，结果将以短信方式通知您。</p>
+    <div class="status-badge status-approved">已提交 · 待审核</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn btn-primary" onclick="approveMerchant()" style="width:100%;padding:12px">🔓 模拟审核通过（演示用）</button>
+      <button class="btn btn-outline" onclick="showPage('authPage')" style="width:100%;padding:12px;display:flex;align-items:center;justify-content:center;gap:6px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#2e7d32"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        返回登录 / 注册页
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━ 提交失败页 ━━ -->
+<div id="submitFailPage" style="display:none;min-height:100vh;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff8f8,#fce4ec);">
+  <div class="pending-card">
+    <div style="font-size:64px;margin-bottom:12px">❌</div>
+    <h2 style="color:#c62828">提交失败</h2>
+    <p style="margin:12px 0 20px">网络异常或服务器繁忙，申请提交失败。请检查网络连接后重试。</p>
+    <div class="status-badge" style="background:#fce4ec;color:#c62828">提交失败</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn btn-primary" onclick="retrySubmit()" style="width:100%;padding:12px;background:#e53935">重新提交</button>
+      <button class="btn btn-outline" onclick="showPage('authPage')" style="width:100%;padding:12px;display:flex;align-items:center;justify-content:center;gap:6px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#2e7d32"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        返回登录 / 注册页
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━ 商家平台 欢迎页 ━━ -->
+<div id="merchantProfilePage">
+  <div class="mp-inner">
+    <!-- 顶栏 -->
+    <div class="mp-topbar">
+      <h1>🏪 商家平台</h1>
+      <button class="mp-btn-logout" style="width:auto;padding:7px 16px;font-size:13px" onclick="doLogout()">退出登录</button>
+    </div>
+
+    <!-- 商家名片 -->
+    <div class="mp-hero">
+      <div class="mh-avatar">🏪</div>
+      <div class="mh-name" id="mpShopName">—</div>
+      <span class="mh-tag">✅ 已认证商家</span>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="mp-card">
+      <div class="mp-card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#4caf50"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+        基本信息
+      </div>
+      <div class="mp-row"><span class="mp-label">店铺名称</span><span class="mp-val" id="mpInfoShopName">—</span></div>
+      <div class="mp-row"><span class="mp-label">联系人</span><span class="mp-val" id="mpInfoContact">—</span></div>
+      <div class="mp-row"><span class="mp-label">联系手机</span><span class="mp-val" id="mpInfoPhone">—</span></div>
+      <div class="mp-row"><span class="mp-label">店铺地址</span><span class="mp-val" id="mpInfoAddr">—</span></div>
+    </div>
+
+    <!-- 账号状态 -->
+    <div class="mp-card">
+      <div class="mp-card-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#4caf50"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        账号状态
+      </div>
+      <div class="mp-row"><span class="mp-label">账号状态</span><span class="mp-val" style="color:#2e7d32">✅ 正常使用</span></div>
+      <div class="mp-row"><span class="mp-label">认证状态</span><span class="mp-val" style="color:#2e7d32">🏅 已认证</span></div>
+      <div class="mp-row"><span class="mp-label">平台权限</span><span class="mp-val">发布余量食品 · 管理订单 · 查看评价</span></div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="mp-actions">
+      <button class="mp-btn-primary" onclick="enterDashboard()">进入商家后台 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ━━ 商家后台 ━━ -->
+<div id="dashPage" style="display:none;">
+  <header class="dash-header">
+    <div class="dash-header-inner">
+      <a href="food-platform.html" class="back-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        用户端
+      </a>
+      <div class="shop-badge" style="cursor:pointer" onclick="toggleAccountInfo()" title="点击查看账号信息">
+        <span class="s-name" id="dashShopName">商家名称</span>
+        <span class="s-status">已认证</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="#388e3c" style="margin-left:2px" id="shopBadgeArrow"><path d="M7 10l5 5 5-5z"/></svg>
+      </div>
+      <!-- 账号信息下拉 -->
+      <div id="accountInfoPanel" style="display:none;position:absolute;top:60px;left:16px;z-index:200;background:#fff;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.12);padding:16px 18px;min-width:220px;border:1px solid #e8f5e9">
+        <div style="font-size:12px;color:#aaa;margin-bottom:10px;font-weight:500">当前登录账号</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <div style="display:flex;gap:8px;font-size:13px"><span style="color:#888;min-width:56px">店铺名称</span><span style="font-weight:600;color:#111" id="infoShopName">—</span></div>
+          <div style="display:flex;gap:8px;font-size:13px"><span style="color:#888;min-width:56px">联系人</span><span style="font-weight:600;color:#111" id="infoContact">—</span></div>
+          <div style="display:flex;gap:8px;font-size:13px"><span style="color:#888;min-width:56px">手机号</span><span style="font-weight:600;color:#111" id="infoPhone">—</span></div>
+          <div style="display:flex;gap:8px;font-size:13px"><span style="color:#888;min-width:56px">店铺地址</span><span style="font-weight:600;color:#111;word-break:break-all" id="infoAddr">—</span></div>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #f0f0f0">
+          <button onclick="doLogout()" style="width:100%;padding:8px;border:1.5px solid #e53935;border-radius:8px;background:#fff;color:#e53935;font-size:13px;font-weight:600;cursor:pointer">退出登录</button>
+        </div>
+      </div>
+      <div class="dash-nav">
+        <button class="nav-tab active" onclick="switchTab('publish')">发布</button>
+        <button class="nav-tab" onclick="switchTab('products')">我的商品</button>
+        <button class="nav-tab" onclick="switchTab('orders')">预约订单</button>
+        <button class="nav-tab" onclick="switchTab('reviews')">评价</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="dash-body">
+    <!-- 统计 -->
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="sc-label">今日发布</div>
+        <div class="sc-val" id="statPublish">5</div>
+        <div class="sc-sub">件商品</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">待核销订单</div>
+        <div class="sc-val" id="statPending">3</div>
+        <div class="sc-sub">笔预约</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">累计节省</div>
+        <div class="sc-val">87</div>
+        <div class="sc-sub">份食物</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">商家评分</div>
+        <div class="sc-val">4.8</div>
+        <div class="sc-sub">⭐ 共32条评价</div>
+      </div>
+    </div>
+
+    <!-- ── Tab: 发布商品 ── -->
+    <div class="tab-panel active" id="tab-publish">
+      <div class="publish-form">
+        <div class="section-header"><span class="section-title">📦 发布余量食品</span></div>
+        <div class="form-group">
+          <label class="form-label">食品图片</label>
+          <div class="img-preview-box" id="foodImgBox" onclick="document.getElementById('foodImgFile').click()">
+            <div id="foodImgInner">
+              <div class="preview-emoji">📷</div>
+              <div style="font-size:13px;color:#aaa;margin-top:6px">点击上传食品图片</div>
+            </div>
+            <input type="file" id="foodImgFile" accept="image/*" style="display:none" onchange="previewFoodImg(this)"/>
+          </div>
+        </div>
+        <div class="form-2col">
+          <div class="form-group">
+            <label class="form-label">食品名称 *</label>
+            <input class="form-input" id="pName" placeholder="如：法式可颂面包"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">分类</label>
+            <select class="form-input" id="pCat">
+              <option>烘焙</option><option>餐厅</option><option>咖啡</option>
+              <option>超市</option><option>甜品</option><option>其他</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-2col">
+          <div class="form-group">
+            <label class="form-label">原价（元）*</label>
+            <input class="form-input" id="pOrigPrice" type="number" min="0" placeholder="0.00"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">发布方式 *</label>
+            <div class="radio-row">
+              <label class="radio-label"><input type="radio" name="priceType" value="discount" checked onchange="togglePriceInput(this)"> 公益价</label>
+              <label class="radio-label"><input type="radio" name="priceType" value="free" onchange="togglePriceInput(this)"> 免费</label>
+            </div>
+          </div>
+        </div>
+        <div class="form-group" id="pubPriceGroup">
+          <label class="form-label">公益价（元）*</label>
+          <input class="form-input" id="pPubPrice" type="number" min="0" placeholder="0.00"/>
+        </div>
+        <div class="form-2col">
+          <div class="form-group">
+            <label class="form-label">发布数量 *</label>
+            <input class="form-input" id="pQty" type="number" min="1" placeholder="如：10"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">保质期截止时间 *</label>
+            <input class="form-input" id="pExpire" type="datetime-local"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">取货时间段 *</label>
+          <input class="form-input" id="pPickup" placeholder="如：今天 18:00 – 21:00"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注说明（选填）</label>
+          <textarea class="form-input" id="pDesc" rows="2" style="resize:none" placeholder="食品说明、注意事项等…"></textarea>
+        </div>
+        <button class="btn btn-primary" id="publishBtn" style="width:100%;padding:13px;font-size:15px" onclick="publishFood()">✅ 立即发布</button>
+
+        <!-- 发布成功横幅 -->
+        <div id="publishSuccessBanner" style="display:none;margin-top:14px;background:#e8f5e9;border:1.5px solid #a5d6a7;border-radius:14px;padding:16px 18px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="font-size:28px;animation:vsPopIn .4s cubic-bezier(.34,1.56,.64,1) both">✅</span>
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#2e7d32">发布成功！</div>
+              <div style="font-size:12px;color:#66bb6a;margin-top:1px">商品已上架，用户端即可查看</div>
+            </div>
+          </div>
+          <div style="background:#fff;border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:7px;font-size:13px;margin-bottom:12px" id="publishSuccessInfo"></div>
+          <div style="display:flex;gap:8px">
+            <button onclick="switchTab('products')" style="flex:2;padding:10px;border:none;border-radius:10px;background:var(--green);color:#fff;font-size:13px;font-weight:700;cursor:pointer">查看我的商品 →</button>
+            <button onclick="document.getElementById('publishSuccessBanner').style.display='none'" style="flex:1;padding:10px;border:1.5px solid #a5d6a7;border-radius:10px;background:#fff;color:#388e3c;font-size:13px;font-weight:600;cursor:pointer">继续发布</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tab: 我的商品 ── -->
+    <div class="tab-panel" id="tab-products">
+      <div class="section-header">
+        <span class="section-title">🗂️ 我的商品</span>
+        <span style="font-size:12px;color:#aaa" id="productsCount"></span>
+      </div>
+      <div class="product-list" id="productList"></div>
+    </div>
+
+    <!-- ── Tab: 预约订单 ── -->
+    <div class="tab-panel" id="tab-orders">
+      <div class="section-header">
+        <span class="section-title">📋 预约订单</span>
+        <button class="btn btn-sm btn-outline" onclick="renderOrders()">刷新</button>
+      </div>
+      <div class="order-list" id="orderList"></div>
+    </div>
+
+    <!-- ── Tab: 评价 ── -->
+    <div class="tab-panel" id="tab-reviews">
+      <div class="section-header">
+        <span class="section-title">⭐ 用户评价</span>
+      </div>
+      <div class="review-list" id="reviewList"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 核销弹窗 -->
+<div class="modal-bg" id="verifyModal">
+  <div class="modal">
+    <!-- 输入态 -->
+    <div id="verifyInputView">
+      <div class="modal-header">
+        <h3>🎫 扫码 / 输码核销</h3>
+        <button class="modal-close" onclick="closeModal('verifyModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:#888;margin-bottom:12px">请输入用户出示的预约码（如 RF-ABCD12）：</p>
+        <input class="verify-input" id="verifyCode" placeholder="RF-XXXXXX" maxlength="9"
+          onkeydown="if(event.key==='Enter')doVerify()"/>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('verifyModal')">取消</button>
+        <button class="btn-confirm" onclick="doVerify()">确认核销</button>
+      </div>
+    </div>
+    <!-- 成功态 -->
+    <div id="verifySuccessView" style="display:none;">
+      <div class="verify-success-body">
+        <div class="vs-icon">✅</div>
+        <div class="vs-title">核销成功！</div>
+        <div class="vs-sub">用户已完成取货，订单已核销</div>
+        <div class="vs-info">
+          <div class="vs-row"><span class="vs-label">预约码</span><span class="vs-val" id="vs-code">—</span></div>
+          <div class="vs-row"><span class="vs-label">商品</span><span class="vs-val" id="vs-product">—</span></div>
+          <div class="vs-row"><span class="vs-label">用户</span><span class="vs-val" id="vs-user">—</span></div>
+          <div class="vs-row"><span class="vs-label">数量</span><span class="vs-val" id="vs-qty">—</span></div>
+          <div class="vs-row"><span class="vs-label">取货时段</span><span class="vs-val" id="vs-time">—</span></div>
+        </div>
+        <div class="vs-progress"><div class="vs-progress-bar" id="vsProgressBar"></div></div>
+        <p style="font-size:11px;color:#bbb;margin-top:8px">2 秒后自动关闭…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 状态
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let merchantName = '';
+let verifyOrderId = null;
+
+// ── 已注册账号（持久化到 localStorage）──
+const DEFAULT_ACCOUNTS = [
+  { phone:'13800000000', pwd:'123456', shopName:'演示商家烘焙坊', contact:'张三', addr:'北京市朝阳区演示路1号' }
+];
+function loadRegisteredAccounts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('merchant_accounts') || 'null');
+    if (saved && saved.length) return saved;
+  } catch(e) {}
+  // 首次访问：写入默认账号
+  localStorage.setItem('merchant_accounts', JSON.stringify(DEFAULT_ACCOUNTS));
+  return [...DEFAULT_ACCOUNTS];
+}
+function saveRegisteredAccounts(list) {
+  localStorage.setItem('merchant_accounts', JSON.stringify(list));
+}
+let registeredAccounts = loadRegisteredAccounts();
+// 当前登录账号信息
+let currentAccount = null;
+
+// 商品数据（发布后追加）
+let products = [
+  { id:1, emoji:'🥐', name:'法式可颂(3个)', cat:'烘焙', origPrice:18, pubPrice:5,
+    isFree:false, qty:8, reserved:5, expire:'今天 21:00', pickup:'18:00–21:00', status:'active' },
+  { id:2, emoji:'🎂', name:'草莓蛋糕切块', cat:'甜品', origPrice:45, pubPrice:0,
+    isFree:true, qty:3, reserved:3, expire:'今天 20:00', pickup:'17:00–20:00', status:'sold' },
+  { id:3, emoji:'☕', name:'美式咖啡(2杯)', cat:'咖啡', origPrice:36, pubPrice:9,
+    isFree:false, qty:10, reserved:2, expire:'明天 10:00', pickup:'08:00–10:00', status:'active' },
+];
+
+let orders = [
+  { id:'RF-A3B2C1', product:'法式可颂(3个)', user:'王**', phone:'138****8888', qty:2, time:'18:00–19:00', status:'pending' },
+  { id:'RF-D4E5F6', product:'法式可颂(3个)', user:'李**', phone:'136****2222', qty:1, time:'19:00–21:00', status:'pending' },
+  { id:'RF-G7H8I9', product:'美式咖啡(2杯)', user:'张**', phone:'139****5555', qty:2, time:'08:00–09:00', status:'done' },
+  { id:'RF-J1K2L3', product:'草莓蛋糕切块',  user:'赵**', phone:'135****7777', qty:1, time:'17:00–18:00', status:'expired' },
+];
+
+const reviews = [
+  { user:'王**', stars:5, text:'面包超新鲜，公益价真的太划算了！下次还来。', date:'2024-03-28' },
+  { user:'李**', stars:4, text:'整体不错，取货方便，建议增加更多品类。', date:'2024-03-27' },
+  { user:'张**', stars:5, text:'咖啡很好喝，爱心商家支持！', date:'2024-03-26' },
+  { user:'赵**', stars:3, text:'蛋糕稍微有点甜，但免费的已经很棒了。', date:'2024-03-25' },
+];
+
+// ━━ 页面切换 ━━
+const ALL_PAGES = ['authPage','pendingPage','dashPage','submitSuccessPage','submitFailPage','merchantProfilePage'];
+function showPage(id) {
+  ALL_PAGES.forEach(p => {
+    const el = document.getElementById(p);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.style.display = (id === 'dashPage' || id === 'merchantProfilePage') ? 'block' : 'flex';
+}
+
+// 填充商家平台页信息
+function fillMerchantProfile() {
+  if (!currentAccount) return;
+  document.getElementById('mpShopName').textContent       = currentAccount.shopName || '—';
+  document.getElementById('mpInfoShopName').textContent   = currentAccount.shopName || '—';
+  document.getElementById('mpInfoContact').textContent    = currentAccount.contact  || '—';
+  document.getElementById('mpInfoPhone').textContent      = currentAccount.phone    || '—';
+  document.getElementById('mpInfoAddr').textContent       = currentAccount.addr     || '—';
+}
+
+// 从商家平台页进入后台
+function enterDashboard() {
+  fillDashAccount();
+  showPage('dashPage');
+  renderProducts();
+  renderOrders();
+  renderReviews();
+}
+
+// ━━ 注册/登录 Tab ━━
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0&&tab==='register')||(i===1&&tab==='login'));
+  });
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('loginForm').style.display   = tab === 'login'    ? 'block' : 'none';
+}
+
+// ━━ 营业执照检测状态 ━━
+let licenseStatus = 'none'; // 'none' | 'detecting' | 'pass' | 'fail'
+let licenseImageData = null;
+
+// 检测项目配置（模拟 AI 识别规则）
+const LICENSE_CHECKS = [
+  { key:'format',   label:'执照格式',       icon:'📋', rule:'图片应包含统一社会信用代码（18位）、营业执照标题、公章' },
+  { key:'credit',   label:'统一社会信用代码', icon:'🔢', rule:'18位字母数字组合，首位为1或9' },
+  { key:'name',     label:'企业名称',        icon:'🏢', rule:'执照上需清晰显示企业/个体工商户名称' },
+  { key:'scope',    label:'经营范围',        icon:'📝', rule:'需包含餐饮/食品销售相关经营范围' },
+  { key:'validity', label:'有效期',          icon:'📅', rule:'执照处于有效期内，非吊销/注销状态' },
+  { key:'photo',    label:'拍摄清晰度',      icon:'📷', rule:'图片清晰、无遮挡、无反光，整张执照完整可见' },
+  { key:'seal',     label:'公章完整性',      icon:'🔴', rule:'公章清晰、完整，红色印章无缺损' },
+];
+
+// 模拟检测结果生成（基于图片内容做随机加权模拟）
+function simulateDetection(file) {
+  // 基于文件名和大小做"伪随机"，让结果有变化但可重现
+  const seed = file.name.length + Math.floor(file.size / 1024);
+  const rand = (offset) => ((seed * 9301 + offset * 49297 + 233) % 1000) / 1000;
+
+  // 判断整体是否通过（演示中 70% 概率通过）
+  const overallPass = rand(0) > 0.30;
+
+  return LICENSE_CHECKS.map((item, i) => {
+    let pass, issue = null;
+    if (overallPass) {
+      // 通过时允许最多1个警告
+      pass = rand(i) > 0.15;
+      if (!pass) {
+        pass = true; // 降级为警告
+        issue = getWarning(item.key);
+      }
+    } else {
+      // 不通过时，至少有1-2项失败
+      pass = rand(i) > (i < 2 ? 0.2 : 0.5);
+      if (!pass) issue = getError(item.key);
+    }
+    return { ...item, pass, issue };
+  });
+}
+
+function getError(key) {
+  const map = {
+    format:   '未识别到标准营业执照格式，请确认上传的是营业执照正本或副本',
+    credit:   '未能识别到有效的统一社会信用代码，请检查图片是否完整',
+    name:     '企业名称区域模糊或被遮挡，无法识别',
+    scope:    '未检测到餐饮/食品相关经营范围，请确认执照业务范围',
+    validity: '执照显示已过期或处于吊销/注销状态，不符合入驻要求',
+    photo:    '图片模糊、角度倾斜或有遮挡，无法有效识别执照内容',
+    seal:     '公章不完整或缺失，执照可能无效',
+  };
+  return map[key] || '检测未通过';
+}
+
+function getWarning(key) {
+  const map = {
+    photo:    '图片亮度略低，建议在光线充足处重新拍摄以获得更好识别效果',
+    seal:     '公章边缘略有模糊，建议重新拍摄清晰版本',
+    validity: '执照有效期将在 6 个月内到期，请关注续期',
+  };
+  return map[key] || null;
+}
+
+function handleLicenseUpload(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+
+  // 大小校验
+  if (file.size > 5 * 1024 * 1024) {
+    alert('文件大小超过 5MB，请压缩后重新上传');
+    input.value = '';
+    return;
+  }
+
+  // 显示预览图
+  const reader = new FileReader();
+  reader.onload = e => {
+    licenseImageData = e.target.result;
+    document.getElementById('licenseBoxInner').innerHTML = `
+      <img src="${e.target.result}" style="max-height:110px;border-radius:8px;object-fit:contain;margin-bottom:6px"/>
+      <div style="font-size:12px;color:#888">${file.name}</div>`;
+    startLicenseDetection(file);
+  };
+  reader.readAsDataURL(file);
+}
+
+function startLicenseDetection(file) {
+  licenseStatus = 'detecting';
+  setSubmitBtn(false);
+
+  const detecting = document.getElementById('licenseDetecting');
+  const resultEl  = document.getElementById('licenseResult');
+  detecting.style.display = 'block';
+  resultEl.style.display  = 'none';
+
+  // 模拟进度条（分 4 阶段）
+  const progress = document.getElementById('detectProgress');
+  const stages = [
+    { w: 20, delay: 300,  msg: '正在预处理图像…' },
+    { w: 50, delay: 800,  msg: '正在识别执照信息…' },
+    { w: 80, delay: 1400, msg: '正在核验真实性…' },
+    { w: 100,delay: 2000, msg: '检测完成' },
+  ];
+
+  const msgEl = detecting.querySelector('span.spin-icon').parentElement;
+  stages.forEach(s => {
+    setTimeout(() => {
+      progress.style.width = s.w + '%';
+      if (s.w < 100) msgEl.innerHTML = `<span class="spin-icon">⏳</span> ${s.msg}`;
+    }, s.delay);
+  });
+
+  // 2.4 秒后显示结果
+  setTimeout(() => {
+    detecting.style.display = 'none';
+    const checks = simulateDetection(file);
+    showLicenseResult(checks);
+  }, 2400);
+}
+
+function showLicenseResult(checks) {
+  const failItems = checks.filter(c => c.issue && !c.issue.includes('建议'));
+  const warnItems = checks.filter(c => c.issue && c.issue.includes('建议'));
+  const passed    = failItems.length === 0;
+
+  licenseStatus = passed ? 'pass' : 'fail';
+  setSubmitBtn(passed);
+
+  const resultEl = document.getElementById('licenseResult');
+  const overallHtml = passed
+    ? `<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f5e9;border-radius:10px;border:1.5px solid #a5d6a7;margin-bottom:10px">
+        <span style="font-size:22px">✅</span>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#2e7d32">营业执照验证通过</div>
+          <div style="font-size:12px;color:#558b2f;margin-top:2px">执照格式规范、信息完整，符合平台入驻要求</div>
+        </div>
+       </div>`
+    : `<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fce4ec;border-radius:10px;border:1.5px solid #f48fb1;margin-bottom:10px">
+        <span style="font-size:22px">❌</span>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#c62828">营业执照验证未通过</div>
+          <div style="font-size:12px;color:#b71c1c;margin-top:2px">请根据下方检测报告修正后重新上传</div>
+        </div>
+       </div>`;
+
+  const checkRows = checks.map(c => {
+    const statusIcon = c.issue
+      ? (c.issue.includes('建议') ? '⚠️' : '❌')
+      : '✅';
+    const statusColor = c.issue
+      ? (c.issue.includes('建议') ? '#f57c00' : '#c62828')
+      : '#2e7d32';
+    return `<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f0f0;align-items:flex-start">
+      <span style="font-size:16px;flex-shrink:0;margin-top:1px">${statusIcon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:#333;display:flex;align-items:center;gap:5px">
+          <span>${c.icon}</span><span>${c.label}</span>
+        </div>
+        <div style="font-size:11.5px;color:#888;margin-top:2px;line-height:1.5">${c.rule}</div>
+        ${c.issue ? `<div style="font-size:12px;color:${statusColor};margin-top:4px;font-weight:500">→ ${c.issue}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const reuploadBtn = passed ? '' : `
+    <button onclick="document.getElementById('licenseFile').click()" style="
+      width:100%;margin-top:10px;padding:9px;border:1.5px solid #e53935;border-radius:8px;
+      background:#fff;color:#e53935;font-size:13px;font-weight:600;cursor:pointer">
+      重新上传执照
+    </button>`;
+
+  resultEl.innerHTML = `
+    ${overallHtml}
+    <div style="background:#fff;border:1px solid #eee;border-radius:10px;padding:12px 14px;margin-bottom:4px">
+      <div style="font-size:13px;font-weight:700;color:#555;margin-bottom:8px;display:flex;align-items:center;gap:5px">
+        🔍 详细检测报告
+        <span style="font-size:11px;font-weight:400;color:#aaa;margin-left:auto">共 ${checks.length} 项检测</span>
+      </div>
+      ${checkRows}
+    </div>
+    ${reuploadBtn}
+  `;
+  resultEl.style.display = 'block';
+}
+
+function setSubmitBtn(enabled) {
+  const btn = document.getElementById('submitRegBtn');
+  if (!btn) return;
+  if (enabled) {
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    btn.style.pointerEvents = 'auto';
+  } else {
+    btn.style.opacity = '.45';
+    btn.style.cursor = 'not-allowed';
+    btn.style.pointerEvents = 'none';
+  }
+}
+
+let _pendingRegData = null;
+
+function submitRegister() {
+  const name    = document.getElementById('regShopName').value.trim();
+  const contact = document.getElementById('regContact').value.trim();
+  const phone   = document.getElementById('regPhone').value.trim();
+  const addr    = document.getElementById('regAddr').value.trim();
+  const pwd     = document.getElementById('regPwd').value.trim();
+  if (!name||!contact||!phone||!addr) { alert('请填写所有必填项'); return; }
+  if (!pwd || pwd.length < 6) { alert('请设置至少 6 位的登录密码'); return; }
+  if (licenseStatus !== 'pass') { alert('请先上传并通过营业执照验证'); return; }
+
+  // 检查手机号是否已注册
+  if (registeredAccounts.find(a => a.phone === phone)) {
+    alert('该手机号已注册，请直接登录'); return;
+  }
+
+  merchantName = name;
+  _pendingRegData = { name, contact, phone, addr, pwd };
+
+  // 提交中动画
+  const btn = document.getElementById('submitRegBtn');
+  btn.textContent = '提交中…';
+  btn.style.opacity = '.6';
+  btn.style.pointerEvents = 'none';
+
+  setTimeout(() => {
+    btn.textContent = '提交注册申请';
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+
+    // 信息无误，直接注册成功，保存账号并跳转商家平台
+    const newAccount = {
+      phone:    _pendingRegData.phone,
+      pwd:      _pendingRegData.pwd,
+      shopName: _pendingRegData.name,
+      contact:  _pendingRegData.contact,
+      addr:     _pendingRegData.addr,
+    };
+    registeredAccounts.push(newAccount);
+    saveRegisteredAccounts(registeredAccounts);
+    currentAccount = {
+      shopName: _pendingRegData.name,
+      contact:  _pendingRegData.contact,
+      phone:    _pendingRegData.phone,
+      addr:     _pendingRegData.addr,
+    };
+    merchantName = _pendingRegData.name;
+    fillMerchantProfile();
+    showPage('merchantProfilePage');
+  }, 1800);
+}
+
+function retrySubmit() {
+  showPage('authPage');
+  setTimeout(() => submitRegister(), 100);
+}
+
+function approveMerchant() {
+  // 审核通过后用 _pendingRegData 的账号登入
+  if (_pendingRegData) {
+    currentAccount = {
+      shopName: _pendingRegData.name,
+      contact:  _pendingRegData.contact,
+      phone:    _pendingRegData.phone,
+      addr:     _pendingRegData.addr,
+    };
+    merchantName = _pendingRegData.name;
+  } else {
+    merchantName = merchantName || '演示商家';
+    currentAccount = { shopName: merchantName, contact: '—', phone: '—', addr: '—' };
+  }
+  fillMerchantProfile();
+  showPage('merchantProfilePage');
+}
+
+function submitLogin() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  const pwd   = document.getElementById('loginPwd').value.trim();
+  if (!phone) { alert('请输入手机号'); return; }
+  if (!pwd)   { alert('请输入密码'); return; }
+
+  const account = registeredAccounts.find(a => a.phone === phone);
+  if (!account) {
+    alert('该手机号尚未注册，请先注册账号');
+    switchAuthTab('register');
+    return;
+  }
+  if (account.pwd !== pwd) {
+    alert('密码错误，请重新输入');
+    document.getElementById('loginPwd').value = '';
+    return;
+  }
+
+  currentAccount = { shopName: account.shopName, contact: account.contact, phone: account.phone, addr: account.addr };
+  merchantName = account.shopName;
+  enterDashboard();
+}
+
+// 填充后台账号信息
+function fillDashAccount() {
+  document.getElementById('dashShopName').textContent = currentAccount.shopName || '—';
+  document.getElementById('infoShopName').textContent = currentAccount.shopName || '—';
+  document.getElementById('infoContact').textContent  = currentAccount.contact  || '—';
+  document.getElementById('infoPhone').textContent    = currentAccount.phone    || '—';
+  document.getElementById('infoAddr').textContent     = currentAccount.addr     || '—';
+}
+
+// 账号信息面板切换
+function toggleAccountInfo() {
+  const panel = document.getElementById('accountInfoPanel');
+  const arrow = document.getElementById('shopBadgeArrow');
+  const isVisible = panel.style.display !== 'none';
+  panel.style.display = isVisible ? 'none' : 'block';
+  arrow.style.transform = isVisible ? '' : 'rotate(180deg)';
+}
+
+// 点击外部关闭账号面板
+document.addEventListener('click', function(e) {
+  const badge = document.querySelector('.shop-badge');
+  const panel = document.getElementById('accountInfoPanel');
+  if (panel && badge && !badge.contains(e.target) && !panel.contains(e.target)) {
+    panel.style.display = 'none';
+    const arrow = document.getElementById('shopBadgeArrow');
+    if (arrow) arrow.style.transform = '';
+  }
+});
+
+// 退出登录
+function doLogout() {
+  currentAccount = null;
+  merchantName = '';
+  const panel = document.getElementById('accountInfoPanel');
+  if (panel) panel.style.display = 'none';
+  // 清空登录表单
+  document.getElementById('loginPhone').value = '';
+  document.getElementById('loginPwd').value = '';
+  showPage('authPage');
+  switchAuthTab('login');
+}
+
+// 忘记密码
+function showForgetPwd() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('forgetPwdPanel').style.display = 'block';
+}
+function hideForgetPwd() {
+  document.getElementById('forgetPwdPanel').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+}
+function resetPassword() {
+  const phone   = document.getElementById('forgetPhone').value.trim();
+  const newPwd  = document.getElementById('forgetNewPwd').value.trim();
+  const confirm = document.getElementById('forgetConfirmPwd').value.trim();
+  if (!phone) { alert('请输入注册手机号'); return; }
+  const account = registeredAccounts.find(a => a.phone === phone);
+  if (!account) { alert('该手机号未注册，请检查后重试'); return; }
+  if (!newPwd || newPwd.length < 6) { alert('新密码至少需要 6 位'); return; }
+  if (newPwd !== confirm) { alert('两次输入的密码不一致'); return; }
+  account.pwd = newPwd;
+  alert('✅ 密码重置成功！请用新密码登录');
+  document.getElementById('forgetPhone').value = '';
+  document.getElementById('forgetNewPwd').value = '';
+  document.getElementById('forgetConfirmPwd').value = '';
+  hideForgetPwd();
+}
+
+// ━━ 后台 Tab ━━
+function switchTab(name) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab')[['publish','products','orders','reviews'].indexOf(name)].classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'products') renderProducts();
+  if (name === 'orders')   renderOrders();
+  if (name === 'reviews')  renderReviews();
+}
+
+// ━━ 食品图片预览 ━━
+function previewFoodImg(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('foodImgInner').innerHTML =
+      `<img src="${e.target.result}" style="max-height:120px;border-radius:8px;object-fit:cover"/>`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function togglePriceInput(radio) {
+  document.getElementById('pubPriceGroup').style.display = radio.value === 'free' ? 'none' : 'block';
+}
+
+// ━━ 发布食品 ━━
+const EMOJIS = { '烘焙':'🥐','餐厅':'🍱','咖啡':'☕','超市':'🛒','甜品':'🍰','其他':'🍴' };
+
+// 将商家店铺信息存入 localStorage（供用户端显示）
+function saveShopToStorage() {
+  if (!currentAccount) return;
+  const shops = JSON.parse(localStorage.getItem('merchant_shops') || '[]');
+  // 用手机号作唯一标识，已存在则更新（保留已有的 dlat/dlng 不随机变化）
+  const idx = shops.findIndex(s => s._phone === currentAccount.phone);
+  // 确定性偏移：基于手机号末4位，避免刷新后位置乱跳
+  const seed4 = parseInt(currentAccount.phone.slice(-4)) || 1234;
+  const existEntry = idx >= 0 ? shops[idx] : null;
+  const shopEntry = {
+    _phone:   currentAccount.phone,
+    id:       'shop_' + currentAccount.phone,
+    name:     currentAccount.shopName,
+    cat:      '其他',
+    emoji:    '🏪',
+    desc:     currentAccount.shopName + ' · 余量食品',
+    price:    '—',
+    rating:   existEntry ? existEntry.rating : 5.0,
+    reviews:  existEntry ? existEntry.reviews : 0,
+    hours:    '全天',
+    phone:    currentAccount.phone,
+    address:  currentAccount.addr || '—',
+    dlat:     existEntry ? existEntry.dlat : ((seed4 % 100) / 5000 - 0.01),
+    dlng:     existEntry ? existEntry.dlng : ((Math.floor(seed4 / 100) % 100) / 5000 - 0.01),
+  };
+  if (idx >= 0) { shops[idx] = shopEntry; } else { shops.push(shopEntry); }
+  localStorage.setItem('merchant_shops', JSON.stringify(shops));
+}
+
+function publishFood() {
+  const name      = document.getElementById('pName').value.trim();
+  const qty       = parseInt(document.getElementById('pQty').value);
+  const expire    = document.getElementById('pExpire').value;
+  const pickup    = document.getElementById('pPickup').value.trim();
+  const origPrice = parseFloat(document.getElementById('pOrigPrice').value);
+  const isFree    = document.querySelector('input[name="priceType"]:checked').value === 'free';
+  const pubPrice  = isFree ? 0 : parseFloat(document.getElementById('pPubPrice').value || 0);
+  const cat       = document.getElementById('pCat').value;
+  const desc      = document.getElementById('pDesc').value.trim();
+
+  if (!name || !qty || !expire || !pickup || isNaN(origPrice)) {
+    alert('请填写所有必填项'); return;
+  }
+  if (qty <= 0)       { alert('发布数量必须大于 0'); return; }
+  if (!isFree && (isNaN(pubPrice) || pubPrice < 0)) { alert('请填写正确的公益价'); return; }
+
+  // 按钮加载态
+  const btn = document.getElementById('publishBtn');
+  btn.textContent = '发布中…';
+  btn.style.opacity = '.65';
+  btn.style.pointerEvents = 'none';
+  // 隐藏上次的成功横幅
+  document.getElementById('publishSuccessBanner').style.display = 'none';
+
+  setTimeout(() => {
+    btn.textContent = '✅ 立即发布';
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+
+    const dt = new Date(expire);
+    const expireStr = `${dt.getMonth()+1}/${dt.getDate()} ${dt.getHours()}:${String(dt.getMinutes()).padStart(2,'0')}`;
+
+    const newItem = {
+      id: Date.now(), emoji: EMOJIS[cat] || '🍴',
+      name, cat, origPrice, pubPrice, isFree,
+      qty, reserved: 0,
+      expire: expireStr, pickup, desc, status: 'active',
+      shopName: currentAccount ? currentAccount.shopName : '未知商家',
+      shopPhone: currentAccount ? currentAccount.phone : '',
+    };
+
+    // 写入后台商品列表
+    products.unshift(newItem);
+    document.getElementById('statPublish').textContent = products.filter(p => p.status === 'active').length;
+
+    // ── 同步到 localStorage（供用户端读取）──
+    saveShopToStorage();
+    const stored = JSON.parse(localStorage.getItem('merchant_foods') || '[]');
+    stored.unshift(newItem);
+    localStorage.setItem('merchant_foods', JSON.stringify(stored));
+
+    // 清空表单
+    ['pName','pOrigPrice','pPubPrice','pQty','pExpire','pPickup','pDesc'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('foodImgInner').innerHTML =
+      '<div class="preview-emoji">📷</div><div style="font-size:13px;color:#aaa;margin-top:6px">点击上传食品图片</div>';
+
+    // 显示成功横幅
+    const priceText = isFree ? '免费领取' : `公益价 ¥${pubPrice.toFixed(2)}（原价 ¥${origPrice.toFixed(2)}）`;
+    document.getElementById('publishSuccessInfo').innerHTML = `
+      <div style="display:flex;gap:8px"><span style="color:#888;min-width:56px">商品名称</span><span style="font-weight:700;color:#111">${newItem.emoji} ${name}</span></div>
+      <div style="display:flex;gap:8px"><span style="color:#888;min-width:56px">价格</span><span style="font-weight:600;color:#2e7d32">${priceText}</span></div>
+      <div style="display:flex;gap:8px"><span style="color:#888;min-width:56px">发布数量</span><span style="font-weight:600;color:#111">${qty} 份</span></div>
+      <div style="display:flex;gap:8px"><span style="color:#888;min-width:56px">取货时段</span><span style="font-weight:600;color:#111">${pickup}</span></div>
+      <div style="display:flex;gap:8px"><span style="color:#888;min-width:56px">截止时间</span><span style="font-weight:600;color:#111">${expireStr}</span></div>
+    `;
+    const banner = document.getElementById('publishSuccessBanner');
+    banner.style.display = 'block';
+    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 800);
+}
+
+// ━━ 渲染商品列表 ━━
+function renderProducts() {
+  const list = document.getElementById('productList');
+  document.getElementById('productsCount').textContent = `共 ${products.length} 件`;
+  if (!products.length) { list.innerHTML='<div class="empty" style="text-align:center;padding:40px;color:#bbb">暂无商品</div>'; return; }
+  list.innerHTML = products.map(p => {
+    const remain = p.qty - p.reserved;
+    const statusMap = { active:'ps-active', sold:'ps-sold', expired:'ps-expired' };
+    const statusLabel = { active:'上架中', sold:'已售罄', expired:'已过期' };
+    return `<div class="product-item">
+      <div class="product-emoji">${p.emoji}</div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-meta">
+          <span>📂 ${p.cat}</span>
+          <span>${p.isFree?'免费':'¥'+p.pubPrice+'（原¥'+p.origPrice+'）'}</span>
+          <span>剩余 ${remain}/${p.qty}</span>
+          <span>取货 ${p.pickup}</span>
+          <span>截止 ${p.expire}</span>
+        </div>
+      </div>
+      <span class="product-status ${statusMap[p.status]||'ps-active'}">${statusLabel[p.status]||'上架中'}</span>
+      <div class="product-actions">
+        ${p.status==='expired'
+          ? `<button class="btn btn-sm btn-outline" onclick="relistProduct(${p.id})">重新上架</button>`
+          : `<button class="btn btn-sm btn-danger" onclick="expireProduct(${p.id})">标记过期</button>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function expireProduct(id) {
+  const p = products.find(x=>x.id===id);
+  if (p) p.status = 'expired';
+  renderProducts();
+}
+function relistProduct(id) {
+  const p = products.find(x=>x.id===id);
+  if (p) { p.status = 'active'; p.reserved = 0; }
+  renderProducts();
+}
+
+// ━━ 渲染订单 ━━
+function renderOrders() {
+  const list = document.getElementById('orderList');
+  const statusLabel = { pending:'待核销', done:'已核销', expired:'已过期' };
+  const statusClass  = { pending:'os-pending', done:'os-done', expired:'os-expired' };
+  list.innerHTML = orders.map(o => `
+    <div class="order-item">
+      <div class="order-top">
+        <div class="order-code">🎫 ${o.id}</div>
+        <span class="order-status-tag ${statusClass[o.status]}">${statusLabel[o.status]}</span>
+      </div>
+      <div class="order-info">
+        <span>📦 ${o.product}</span>
+        <span>👤 ${o.user}</span>
+        <span>📞 ${o.phone}</span>
+        <span>数量 × ${o.qty}</span>
+        <span>取货 ${o.time}</span>
+      </div>
+      <div class="order-actions">
+        ${o.status==='pending'
+          ? `<button class="btn btn-sm btn-primary" onclick="openVerify('${o.id}')">扫码 / 输码核销</button>
+             <button class="btn btn-sm btn-danger" onclick="expireOrder('${o.id}')">标记过期</button>`
+          : ''
+        }
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('statPending').textContent = orders.filter(o=>o.status==='pending').length;
+}
+
+function openVerify(orderId) {
+  verifyOrderId = orderId;
+  document.getElementById('verifyCode').value = '';
+  // 重置为输入态
+  document.getElementById('verifyInputView').style.display = 'block';
+  document.getElementById('verifySuccessView').style.display = 'none';
+  // 清除上次错误提示
+  const errTip = document.getElementById('verifyErrTip');
+  if (errTip) errTip.textContent = '';
+  const inp = document.getElementById('verifyCode');
+  inp.style.borderColor = '';
+  openModal('verifyModal');
+}
+
+function doVerify() {
+  const code = document.getElementById('verifyCode').value.trim().toUpperCase();
+  if (!code) { alert('请输入预约码'); return; }
+  const order = orders.find(o => o.id === verifyOrderId);
+  if (!order) return;
+  if (code !== order.id) {
+    // 错误时抖动输入框 + 内嵌错误提示
+    const inp = document.getElementById('verifyCode');
+    inp.style.borderColor = 'var(--red)';
+    inp.style.animation = 'shake .3s';
+    let errTip = document.getElementById('verifyErrTip');
+    if (!errTip) {
+      errTip = document.createElement('p');
+      errTip.id = 'verifyErrTip';
+      errTip.style.cssText = 'color:var(--red);font-size:13px;margin-top:8px;text-align:center;font-weight:600;';
+      inp.parentNode.appendChild(errTip);
+    }
+    errTip.textContent = '❌ 预约码不正确，请重新输入';
+    setTimeout(() => {
+      inp.style.animation = '';
+      inp.style.borderColor = '';
+    }, 400);
+    return;
+  }
+  // 清除错误提示
+  const errTip = document.getElementById('verifyErrTip');
+  if (errTip) errTip.textContent = '';
+
+  // 更新订单状态
+  order.status = 'done';
+
+  // ── 同步到 localStorage（供用户端检测核销状态）──
+  try {
+    const moList = JSON.parse(localStorage.getItem('merchant_orders') || '[]');
+    const mo = moList.find(m => m.id === order.id);
+    if (mo) {
+      mo.status = 'done';
+      mo.verifiedAt = new Date().toLocaleString('zh-CN');
+    } else {
+      moList.unshift({ id: order.id, status: 'done', verifiedAt: new Date().toLocaleString('zh-CN') });
+    }
+    localStorage.setItem('merchant_orders', JSON.stringify(moList));
+  } catch(e) {}
+
+  // 填充成功信息
+  document.getElementById('vs-code').textContent    = order.id;
+  document.getElementById('vs-product').textContent = order.product;
+  document.getElementById('vs-user').textContent    = order.user + '  ' + order.phone;
+  document.getElementById('vs-qty').textContent     = order.qty + ' 份';
+  document.getElementById('vs-time').textContent    = order.time;
+
+  // 切换到成功态
+  document.getElementById('verifyInputView').style.display = 'none';
+  const sv = document.getElementById('verifySuccessView');
+  sv.style.display = 'block';
+
+  // 重置进度条动画
+  const bar = document.getElementById('vsProgressBar');
+  bar.style.animation = 'none';
+  bar.offsetHeight; // reflow
+  bar.style.animation = 'vsProgress 2s linear forwards';
+
+  // 2秒后自动关闭
+  setTimeout(() => {
+    closeModal('verifyModal');
+    renderOrders();
+  }, 2100);
+}
+
+function expireOrder(id) {
+  const o = orders.find(x=>x.id===id);
+  if (o) o.status = 'expired';
+  renderOrders();
+}
+
+// ━━ 渲染评价 ━━
+function renderReviews() {
+  document.getElementById('reviewList').innerHTML = reviews.map(r =>
+    `<div class="review-item">
+      <div class="review-top">
+        <span class="review-user">${r.user}</span>
+        <span class="r-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span>
+      </div>
+      <div class="review-text">${r.text}</div>
+      <div class="review-date">${r.date}</div>
+    </div>`
+  ).join('');
+}
+
+// ━━ Modal ━━
+function openModal(id)  { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target===bg) bg.classList.remove('show'); });
+});
+
+// ━━ 初始 ━━
+showPage('authPage');
+</script>
+</body>
+</html>

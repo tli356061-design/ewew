@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的附近 · 周边饮食</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f9fdf4;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #fff;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      z-index: 1000;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 14px;
+      background: #4caf50;
+      color: #fff; border: none; border-radius: 20px;
+      font-size: 13px; cursor: pointer; text-decoration: none;
+      white-space: nowrap; transition: opacity .15s;
+    }
+    .back-btn:hover { opacity: .85; }
+    header h1 {
+      font-size: 17px; font-weight: 700;
+      color: #388e3c;
+      white-space: nowrap;
+    }
+
+    /* ── 筛选栏 ── */
+    .toolbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px;
+      background: #fff;
+      border-bottom: 1px solid #e8f5e9;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 13px; border-radius: 20px; font-size: 13px;
+      font-weight: 500; border: 1.5px solid #ddd;
+      background: #fff; color: #555; cursor: pointer;
+      white-space: nowrap; transition: all .15s; flex-shrink: 0;
+    }
+    .chip.active, .chip:hover {
+      background: #4caf50;
+      color: #fff; border-color: transparent;
+    }
+
+    /* 距离选择器 */
+    .dist-select {
+      display: flex; align-items: center; gap: 6px;
+      flex-shrink: 0; margin-left: auto;
+    }
+    .dist-select label { font-size: 12px; color: #888; white-space: nowrap; }
+    .dist-select select {
+      padding: 4px 10px; border-radius: 16px;
+      border: 1.5px solid #c8e6c9; font-size: 13px;
+      background: #fff; cursor: pointer; outline: none;
+      color: #333;
+    }
+    .dist-select select:focus { border-color: #4caf50; }
+
+    /* ── 地图 ── */
+    #map { flex: 1; width: 100%; min-height: 0; }
+
+    /* 范围圆圈提示 */
+    .radius-label {
+      padding: 2px 8px; background: rgba(76,175,80,.12);
+      border: 1px solid rgba(76,175,80,.35);
+      border-radius: 8px; font-size: 11px; color: #388e3c;
+    }
+
+    /* ── 底部状态栏 ── */
+    #statusBar {
+      background: #fff; border-top: 1px solid #e8f5e9;
+      padding: 10px 16px; font-size: 13px; color: #888;
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #4caf50;
+      animation: blink 1.2s ease-in-out infinite; flex-shrink: 0;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+    /* ── 浮动按钮 ── */
+    .fab {
+      position: absolute; right: 16px; z-index: 999;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .15s;
+    }
+    .fab:hover { transform: scale(1.08); }
+    #locateBtn { bottom: 70px; }
+    #locateBtn svg { width: 22px; height: 22px; fill: #4caf50; }
+
+    /* ── 商铺详情抽屉 ── */
+    #drawer {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 2000;
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -4px 24px rgba(0,0,0,.14);
+      transform: translateY(100%);
+      transition: transform .35s cubic-bezier(.4,0,.2,1);
+      max-height: 72vh;
+      display: flex; flex-direction: column;
+    }
+    #drawer.open { transform: translateY(0); }
+
+    .drawer-handle {
+      width: 40px; height: 4px; border-radius: 2px;
+      background: #ddd; margin: 12px auto 0;
+    }
+    .drawer-close {
+      position: absolute; top: 12px; right: 16px;
+      background: #f5f5f5; border: none; border-radius: 50%;
+      width: 30px; height: 30px; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #666;
+    }
+
+    .drawer-body { overflow-y: auto; padding: 16px 20px 24px; }
+
+    /* 商铺头部 */
+    .shop-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+    .shop-logo {
+      width: 64px; height: 64px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; flex-shrink: 0;
+    }
+    .shop-meta { flex: 1; }
+    .shop-name { font-size: 20px; font-weight: 700; color: #111; margin-bottom: 4px; }
+    .shop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tag-pill {
+      padding: 2px 10px; border-radius: 12px; font-size: 12px;
+      font-weight: 600; color: #fff;
+    }
+    .shop-rating { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+    .stars { color: #ffc107; }
+
+    /* 信息列表 */
+    .info-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .info-row { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+    .info-icon { font-size: 17px; flex-shrink: 0; width: 24px; text-align: center; margin-top: 1px; }
+    .info-label { color: #999; font-size: 12px; margin-right: 4px; }
+    .info-val { color: #333; }
+    .open-badge {
+      display: inline-block; padding: 1px 8px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; margin-left: 6px;
+    }
+    .open-badge.open { background: #e8f5e9; color: #2e7d32; }
+    .open-badge.closed { background: #fce4ec; color: #c62828; }
+
+    /* 导航按钮 */
+    .nav-btns { display: flex; gap: 10px; }
+    .nav-btn {
+      flex: 1; padding: 13px; border: none; border-radius: 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: opacity .15s;
+    }
+    .nav-btn:hover { opacity: .85; }
+    .nav-btn.primary {
+      background: #4caf50; color: #fff;
+    }
+    .nav-btn.secondary {
+      background: #f1f8e9; color: #388e3c; border: 1.5px solid #c8e6c9;
+    }
+
+    /* 遮罩 */
+    #overlay {
+      position: absolute; inset: 0; z-index: 1999;
+      background: rgba(0,0,0,.3);
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    #overlay.show { opacity: 1; pointer-events: all; }
+
+    /* Leaflet popup 简化 */
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding: 0;
+    }
+    .leaflet-popup-content { margin: 0; }
+    .mini-popup {
+      padding: 10px 14px; min-width: 130px; cursor: pointer;
+    }
+    .mini-popup .mp-name { font-size: 14px; font-weight: 700; color: #111; }
+    .mini-popup .mp-hint { font-size: 11px; color: #4caf50; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="community.html" class="back-btn">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="white">
+      <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+    </svg>
+    返回
+  </a>
+  <h1>我的附近 · 周边饮食</h1>
+</header>
+
+<!-- 分类 + 距离 筛选栏 -->
+<div class="toolbar" id="filterBar">
+  <button class="chip active" data-cat="all">🍽️ 全部</button>
+  <button class="chip" data-cat="餐厅">🥢 餐厅</button>
+  <button class="chip" data-cat="外卖">🛵 外卖</button>
+  <button class="chip" data-cat="咖啡">☕ 咖啡</button>
+  <button class="chip" data-cat="小吃">🧆 小吃</button>
+  <button class="chip" data-cat="甜品">🍰 甜品</button>
+  <button class="chip" data-cat="奶茶">🧋 奶茶</button>
+
+  <div class="dist-select">
+    <label>📍 范围</label>
+    <select id="distSelect">
+      <option value="0.5">500 m</option>
+      <option value="1" selected>1 km</option>
+      <option value="2">2 km</option>
+      <option value="5">5 km</option>
+      <option value="10">10 km</option>
+    </select>
+  </div>
+</div>
+
+<div id="map"></div>
+
+<!-- 定位按钮 -->
+<button class="fab" id="locateBtn" title="回到我的位置">
+  <svg viewBox="0 0 24 24">
+    <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+  </svg>
+</button>
+
+<!-- 状态栏 -->
+<div id="statusBar">
+  <div class="dot"></div>
+  <span id="statusText">正在获取您的位置…</span>
+</div>
+
+<!-- 半透明遮罩 -->
+<div id="overlay"></div>
+
+<!-- 商铺详情抽屉 -->
+<div id="drawer">
+  <div class="drawer-handle"></div>
+  <button class="drawer-close" id="drawerClose">✕</button>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 数据
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const DEFAULT_LAT = 39.9087, DEFAULT_LNG = 116.3975;
+
+// 1 度纬度 ≈ 111 km，换算 km → 度
+function kmToDeg(km) { return km / 111; }
+
+// 计算两点距离（km），Haversine 近似
+function calcDist(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 +
+            Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+const CAT_COLOR = {
+  '餐厅':'#e53935','外卖':'#fb8c00','咖啡':'#6d4c41',
+  '小吃':'#4caf50','甜品':'#d81b60','奶茶':'#8e24aa',
+};
+const CAT_EMOJI = {
+  '餐厅':'🥢','外卖':'🛵','咖啡':'☕','小吃':'🧆','甜品':'🍰','奶茶':'🧋',
+};
+
+// 完整商铺数据（dlat/dlng 相对中心偏移，约 km 换算）
+const SHOPS = [
+  {
+    id:1, name:'老北京炸酱面馆', cat:'餐厅', emoji:'🍜',
+    desc:'百年老字号，正宗京味炸酱面，手擀面现做。',
+    price:'¥35', rating:4.7, reviews:328,
+    hours:'07:30 – 21:00', phone:'010-6512-xxxx',
+    address:'东城区南锣鼓巷18号',
+    dlat: 0.003, dlng: 0.004,
+  },
+  {
+    id:2, name:'蜀香麻辣烫', cat:'小吃', emoji:'🌶️',
+    desc:'地道川渝口味，食材新鲜，汤底浓郁，人气小店。',
+    price:'¥28', rating:4.5, reviews:215,
+    hours:'10:00 – 22:30', phone:'010-8832-xxxx',
+    address:'西城区西四北大街52号',
+    dlat:-0.002, dlng: 0.006,
+  },
+  {
+    id:3, name:'美团外卖配送站', cat:'外卖', emoji:'🛵',
+    desc:'覆盖周边 3 km，30 分钟极速达，支持多平台下单。',
+    price:'¥0起送', rating:4.6, reviews:1024,
+    hours:'08:00 – 24:00', phone:'400-100-xxxx',
+    address:'朝阳区建国路88号B1',
+    dlat: 0.005, dlng:-0.003,
+  },
+  {
+    id:4, name:'瑞幸咖啡', cat:'咖啡', emoji:'☕',
+    desc:'9.9元爆款咖啡，现磨现做，每天限时优惠。',
+    price:'¥20', rating:4.4, reviews:562,
+    hours:'07:00 – 22:00', phone:'400-700-xxxx',
+    address:'海淀区中关村大街1号',
+    dlat:-0.004, dlng:-0.005,
+  },
+  {
+    id:5, name:'好利来旗舰店', cat:'甜品', emoji:'🎂',
+    desc:'网红蛋糕甜品，精致包装，节日礼品首选。',
+    price:'¥42', rating:4.8, reviews:743,
+    hours:'09:00 – 21:30', phone:'010-5566-xxxx',
+    address:'朝阳区三里屯太古里南区',
+    dlat: 0.007, dlng: 0.002,
+  },
+  {
+    id:6, name:'蜜雪冰城', cat:'奶茶', emoji:'🍧',
+    desc:'甜蜜蜜！全国连锁，超高性价比，学生最爱。',
+    price:'¥12', rating:4.3, reviews:891,
+    hours:'09:00 – 23:00', phone:'0371-888-xxxx',
+    address:'西城区西单北大街120号',
+    dlat:-0.006, dlng: 0.007,
+  },
+  {
+    id:7, name:'海底捞火锅', cat:'餐厅', emoji:'🫕',
+    desc:'24小时服务，免费美甲擦鞋，超一流体验。',
+    price:'¥120', rating:4.9, reviews:2341,
+    hours:'24小时营业', phone:'400-626-xxxx',
+    address:'朝阳区工人体育场北路8号',
+    dlat: 0.008, dlng:-0.006,
+  },
+  {
+    id:8, name:'沙县小吃', cat:'小吃', emoji:'🥟',
+    desc:'实惠家常味，蒸饺拌面套餐，快速上桌。',
+    price:'¥18', rating:4.2, reviews:156,
+    hours:'06:30 – 20:30', phone:'暂无',
+    address:'东城区东直门内大街44号',
+    dlat:-0.001, dlng:-0.008,
+  },
+  {
+    id:9, name:'喜茶 HEYTEA', cat:'奶茶', emoji:'🧋',
+    desc:'芝士奶盖爆款，原创配方，排队也值得。',
+    price:'¥32', rating:4.7, reviews:1678,
+    hours:'10:00 – 22:00', phone:'暂无',
+    address:'朝阳区三里屯Village北区',
+    dlat: 0.004, dlng: 0.009,
+  },
+  {
+    id:10, name:'必胜客', cat:'餐厅', emoji:'🍕',
+    desc:'意式披萨意面，家庭聚餐好选择，时常有套餐优惠。',
+    price:'¥75', rating:4.4, reviews:432,
+    hours:'10:00 – 22:00', phone:'400-888-xxxx',
+    address:'海淀区中关村广场购物中心2F',
+    dlat:-0.007, dlng: 0.001,
+  },
+  {
+    id:11, name:'肯德基 KFC', cat:'外卖', emoji:'🍗',
+    desc:'全天候快餐，早餐套餐超划算，外卖30分钟达。',
+    price:'¥38', rating:4.5, reviews:2056,
+    hours:'07:00 – 24:00', phone:'400-823-xxxx',
+    address:'西城区复兴门内大街30号',
+    dlat: 0.002, dlng:-0.009,
+  },
+  {
+    id:12, name:'星巴克 Starbucks', cat:'咖啡', emoji:'🟢',
+    desc:'精品咖啡，舒适工作氛围，免费WiFi，会员积分。',
+    price:'¥50', rating:4.6, reviews:987,
+    hours:'07:00 – 22:30', phone:'400-700-xxxx',
+    address:'朝阳区国贸购物中心L1',
+    dlat:-0.009, dlng:-0.002,
+  },
+];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 地图初始化
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const map = L.map('map', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LNG], 15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+
+let userMarker = null;
+let radiusCircle = null;
+let allMarkers = [];
+let centerLat = DEFAULT_LAT, centerLng = DEFAULT_LNG;
+let currentCat = 'all';
+let currentDist = 1; // km
+
+// ━━ 图标 ━━
+function makeIcon(shop, dim = false) {
+  const color = dim ? '#bbb' : (CAT_COLOR[shop.cat] || '#1e88e5');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
+    <ellipse cx="16" cy="37" rx="6" ry="3" fill="rgba(0,0,0,0.12)"/>
+    <path d="M16 0C9.37 0 4 5.37 4 12c0 8 12 26 12 26S28 20 28 12C28 5.37 22.63 0 16 0z" fill="${color}"/>
+    <circle cx="16" cy="12" r="7" fill="white"/>
+    <text x="16" y="16" text-anchor="middle" font-size="10" font-family="serif">${CAT_EMOJI[shop.cat]||'🍴'}</text>
+  </svg>`;
+  return L.divIcon({ html: svg, className: '', iconSize:[32,40], iconAnchor:[16,40], popupAnchor:[0,-42] });
+}
+
+// ━━ 渲染标记 ━━
+function renderMarkers() {
+  allMarkers.forEach(m => map.removeLayer(m));
+  allMarkers = [];
+
+  SHOPS.forEach(shop => {
+    const lat = centerLat + shop.dlat;
+    const lng = centerLng + shop.dlng;
+    const dist = calcDist(centerLat, centerLng, lat, lng);
+    const inRange = dist <= currentDist;
+    const catMatch = currentCat === 'all' || shop.cat === currentCat;
+
+    if (!catMatch) return; // 分类不匹配直接隐藏
+
+    const marker = L.marker([lat, lng], { icon: makeIcon(shop, !inRange) }).addTo(map);
+
+    marker.bindPopup(`
+      <div class="mini-popup" data-id="${shop.id}">
+        <div class="mp-name">${shop.emoji} ${shop.name}</div>
+        <div class="mp-hint">点击查看详情 →</div>
+      </div>
+    `, { maxWidth: 200, closeButton: false });
+
+    marker.on('click', () => openDrawer(shop, lat, lng));
+    allMarkers.push(marker);
+  });
+
+  // 更新状态栏
+  const visible = SHOPS.filter(s => {
+    const d = calcDist(centerLat, centerLng, centerLat+s.dlat, centerLng+s.dlng);
+    return d <= currentDist && (currentCat === 'all' || s.cat === currentCat);
+  });
+  document.getElementById('statusText').textContent =
+    `范围 ${currentDist} km 内找到 ${visible.length} 家饮食商家`;
+}
+
+// ━━ 距离圆 ━━
+function drawRadiusCircle(lat, lng) {
+  if (radiusCircle) map.removeLayer(radiusCircle);
+  radiusCircle = L.circle([lat, lng], {
+    radius: currentDist * 1000,
+    color: '#4caf50', fillColor: '#4caf50',
+    fillOpacity: 0.06, weight: 2, dashArray: '6,4'
+  }).addTo(map);
+}
+
+// ━━ 设置中心 ━━
+function setCenter(lat, lng, label) {
+  centerLat = lat; centerLng = lng;
+
+  // 根据距离自动调整缩放
+  const zoomMap = { 0.5:16, 1:15, 2:14, 5:13, 10:12 };
+  map.setView([lat, lng], zoomMap[currentDist] || 15);
+
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.circleMarker([lat, lng], {
+    radius:10, color:'#4caf50', fillColor:'#81c784', fillOpacity:.9, weight:3
+  }).addTo(map).bindTooltip(`📍 ${label}`, { permanent:false });
+
+  drawRadiusCircle(lat, lng);
+  renderMarkers();
+}
+
+// ━━ 判断是否营业中 ━━
+function isOpen(hoursStr) {
+  if (hoursStr === '24小时营业') return true;
+  const m = hoursStr.match(/(\d+):(\d+)\s*[–\-]\s*(\d+):(\d+)/);
+  if (!m) return null;
+  const now = new Date();
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const open = parseInt(m[1])*60 + parseInt(m[2]);
+  const close = parseInt(m[3])*60 + parseInt(m[4]);
+  return cur >= open && cur < close;
+}
+
+// ━━ 打开抽屉 ━━
+function openDrawer(shop, shopLat, shopLng) {
+  const dist = calcDist(centerLat, centerLng, shopLat, shopLng);
+  const distStr = dist < 1 ? `${Math.round(dist*1000)} m` : `${dist.toFixed(1)} km`;
+
+  const open = isOpen(shop.hours);
+  const badge = open === null ? '' :
+    open ? '<span class="open-badge open">营业中</span>'
+         : '<span class="open-badge closed">已打烊</span>';
+
+  const stars = '★'.repeat(Math.floor(shop.rating)) + (shop.rating % 1 >= 0.5 ? '½' : '');
+  const color = CAT_COLOR[shop.cat] || '#1e88e5';
+
+  // 导航链接
+  const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${shopLat},${shopLng}&travelmode=walking`;
+  const gaodeUrl = `https://uri.amap.com/navigation?to=${shopLng},${shopLat},${encodeURIComponent(shop.name)}&mode=car&coordinate=gaode`;
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="shop-header">
+      <div class="shop-logo" style="background:${color}22">${shop.emoji}</div>
+      <div class="shop-meta">
+        <div class="shop-name">${shop.name}</div>
+        <div class="shop-tags">
+          <span class="tag-pill" style="background:${color}">${shop.cat}</span>
+          <span class="tag-pill" style="background:#607d8b">人均 ${shop.price}</span>
+        </div>
+        <div class="shop-rating">
+          <span class="stars">${stars}</span>
+          <span>${shop.rating}</span>
+          <span style="color:#bbb">|</span>
+          <span>${shop.reviews} 评价</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-list">
+      <div class="info-row">
+        <span class="info-icon">🕐</span>
+        <div>
+          <span class="info-label">营业时间</span>
+          <span class="info-val">${shop.hours}</span>
+          ${badge}
+        </div>
+      </div>
+      <div class="info-row">
+        <span class="info-icon">📍</span>
+        <div>
+          <span class="info-label">地址</span>
+          <span class="info-val">${shop.address}</span>
+        </div>
+      </div>
+      <div class="info-row">
+        <span class="info-icon">📏</span>
+        <div>
+          <span class="info-label">距离</span>
+          <span class="info-val">${distStr}</span>
+        </div>
+      </div>
+      <div class="info-row">
+        <span class="info-icon">📞</span>
+        <div>
+          <span class="info-label">电话</span>
+          <span class="info-val">${shop.phone}</span>
+        </div>
+      </div>
+      <div class="info-row">
+        <span class="info-icon">📝</span>
+        <div>
+          <span class="info-label">简介</span>
+          <span class="info-val">${shop.desc}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="nav-btn primary" onclick="window.open('${gaodeUrl}','_blank')">
+        🗺️ 高德导航
+      </button>
+      <button class="nav-btn secondary" onclick="window.open('${navUrl}','_blank')">
+        🌐 Google 地图
+      </button>
+    </div>
+  `;
+
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+document.getElementById('overlay').addEventListener('click', closeDrawer);
+
+// ━━ 定位 ━━
+function locate() {
+  document.getElementById('statusText').textContent = '正在定位…';
+  if (!navigator.geolocation) {
+    setCenter(DEFAULT_LAT, DEFAULT_LNG, '默认位置（北京）');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => setCenter(pos.coords.latitude, pos.coords.longitude, '我的位置'),
+    () => {
+      setCenter(DEFAULT_LAT, DEFAULT_LNG, '默认位置（北京）');
+      document.getElementById('statusText').textContent = '定位失败，已显示默认位置（北京）';
+    },
+    { timeout: 8000 }
+  );
+}
+
+// ━━ 分类筛选 ━━
+document.getElementById('filterBar').addEventListener('click', e => {
+  const chip = e.target.closest('.chip[data-cat]');
+  if (!chip) return;
+  document.querySelectorAll('.chip[data-cat]').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentCat = chip.dataset.cat;
+  renderMarkers();
+});
+
+// ━━ 距离选择 ━━
+document.getElementById('distSelect').addEventListener('change', e => {
+  currentDist = parseFloat(e.target.value);
+  const zoomMap = { 0.5:16, 1:15, 2:14, 5:13, 10:12 };
+  map.setView([centerLat, centerLng], zoomMap[currentDist] || 15);
+  drawRadiusCircle(centerLat, centerLng);
+  renderMarkers();
+});
+
+document.getElementById('locateBtn').addEventListener('click', locate);
+
+// ━━ 启动 ━━
+locate();
+</script>
+</body>
+</html>
